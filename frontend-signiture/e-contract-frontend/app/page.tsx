@@ -53,7 +53,8 @@ function SignatureForm() {
 
     try {
       // ارسال اطلاعات به بک‌اند Node.js شما
-      await axios.post('http://localhost:3000/api/sign-contract', payload);
+      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
+      await axios.post(`${backendUrl}/api/sign-contract`, payload);
       alert('✅ قرارداد شما با موفقیت امضا و ثبت شد!');
     } catch (error) {
       console.error('API Error:', error);
