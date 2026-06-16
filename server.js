@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
 const bot = require('./bots/telegram.bot');
+const { generateContractPDF } = require('./services/pdf.services');
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -43,30 +44,66 @@ app.post('/api/sign-contract', async (req, res) => {
   }
 
   try {
-    // ۱. آپدیت وضعیت قرارداد در Supabase به "امضا شده"
-    const { data, error } = await supabase
+    // ۱. دریافت اطلاعات قرارداد از دیتابیس
+    const { data: contractData, error: fetchError } = await supabase
+      .from('contracts')
+      .select('*')
+      .eq('id', contractId)
+      .single();
+
+    if (fetchError || !contractData) {
+      console.error('Fetch error:', fetchError);
+      throw new Error('قرارداد یافت نشد');
+    }
+
+    // ۲. آپدیت وضعیت قرارداد در Supabase به "Signed"
+    const { error: updateError } = await supabase
       .from('contracts')
       .update({ status: 'Signed' })
-      .eq('id', contractId)
-      .select();
+      .eq('id', contractId);
 
-    if (error) {
-      console.error('Supabase update error:', error);
-      return res.status(500).json({ error: 'خطا در بروزرسانی دیتابیس' });
+    if (updateError) {
+      console.error('Update error:', updateError);
+      throw updateError;
     }
 
-    console.log(`✅ امضای قرارداد ${contractId} با موفقیت دریافت شد!`);
-    if (securityLog) {
-      console.log('IP مشتری:', securityLog.ip);
-      console.log('User Agent مشتری:', securityLog.userAgent);
-      console.log('زمان امضا:', securityLog.timestamp);
+    // ۳. ترکیب اطلاعات دیتابیس با امضای جدید برای ساخت PDF نهایی
+    const finalDataForPdf = {
+      ...contractData,
+      signature: signature,
+      securityLog: securityLog
+    };
+
+    const finalPdfBuffer = await generateContractPDF(finalDataForPdf);
+    
+    console.log(`✅ قرارداد ${contractId} مهر و امضا شد!`);
+
+    // ۴. ارسال پیام و فایل نهایی برای فروشنده در تلگرام
+    // ابتدا از فیلد payment_ref_number دیتابیس (که آیدی چت تلگرام فروشنده را ذخیره کرده) استفاده می‌شود؛ در غیر این صورت از فایل env خوانده می‌شود.
+    const SELLER_CHAT_ID = contractData.payment_ref_number || contractData.seller_chat_id || process.env.SELLER_CHAT_ID || "آیدی_عددی_تلگرام_فروشنده"; 
+    
+    if (SELLER_CHAT_ID && SELLER_CHAT_ID !== "آیدی_عددی_تلگرام_فروشنده") {
+      await bot.telegram.sendDocument(
+        SELLER_CHAT_ID,
+        { 
+          source: finalPdfBuffer, 
+          filename: `Final_Contract_${contractData.contractor_national_id || 'signed'}.pdf` 
+        },
+        { 
+          caption: `🎉 تبریک! قرارداد امضا شد.\n\nکارفرما: ${contractData.employer_name}\nمشتری: ${contractData.contractor_name}\nIP ثبت شده: ${securityLog ? securityLog.ip : 'نامشخص'}\nوضعیت: نهایی شده ✅` 
+        }
+      );
+      console.log(`📩 فایل نهایی قرارداد برای فروشنده به چت ${SELLER_CHAT_ID} ارسال شد.`);
+    } else {
+      console.warn("⚠️ آیدی عددی تلگرام فروشنده تنظیم نشده است. لطفاً SELLER_CHAT_ID را در فایل .env تعریف کنید یا چرخه را از ابتدا شروع کنید.");
     }
 
-    // ارسال تاییدیه به فرانتاند
-    res.status(200).json({ message: 'قرارداد امضا شد', data });
+    // ۵. پاسخ موفقیت به مرورگر مشتری (Next.js)
+    res.status(200).json({ message: 'قرارداد با موفقیت امضا شد' });
+
   } catch (error) {
-    console.error('Error saving signature:', error);
-    res.status(500).json({ error: 'خطای سرور' });
+    console.error('Error in signing process:', error);
+    res.status(500).json({ error: 'خطای سرور در پردازش امضا' });
   }
 });
 

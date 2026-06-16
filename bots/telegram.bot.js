@@ -87,7 +87,8 @@ const contractWizard = new Scenes.WizardScene(
         total_amount: data.total_amount,
         deposit_amount: data.deposit_amount,
         remaining_amount: data.remaining_amount,
-        status: 'Pending'
+        status: 'Pending',
+        payment_ref_number: String(ctx.chat.id) // ذخیره آیدی چت تلگرام فروشنده در این ستون موجود برای جلوگیری از خطای کش دیتابیس
       }])
       .select();
 

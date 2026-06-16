@@ -49,8 +49,10 @@ async function generateContractPDF(data) {
           ${data.employer_name}
         </div>
         <div class="signature-box">
-          <strong>محل امضای پیمانکار</strong><br>
-          ${data.contractor_name}
+          <strong>محل امضای پیمانکار (مشتری)</strong><br>
+          ${data.contractor_name}<br>
+          ${data.signature ? `<img src="${data.signature}" alt="Signature" style="max-height: 80px; margin-top: 10px;" />` : '<span style="color: red;">(در انتظار امضا)</span>'}<br>
+          ${data.securityLog ? `<div style="font-size: 10px; color: gray; margin-top: 5px;">IP: ${data.securityLog.ip}<br>Time: ${data.securityLog.timestamp}</div>` : ''}
         </div>
       </div>
     </body>
