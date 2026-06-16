@@ -4,7 +4,7 @@ const { generateContractPDF } = require('../services/pdf.services');
 
 // Helpers
 const isValidString = (str) => typeof str === 'string' && str.trim().length >= 3;
-const formatCurrency = (num) => Number(num).toLocaleString('en-US');
+const formatCurrency = (num) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(num));
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
