@@ -122,7 +122,7 @@ const contractWizard = new Scenes.WizardScene(
       );
     } catch (pdfError) {
       console.error('PDF Generation/Sending Error:', pdfError);
-      await ctx.reply('⚠️ Failed to generate PDF, but database was saved.');
+      await ctx.reply(`⚠️ Failed to generate PDF, but database was saved.\nError: ${pdfError.message}`);
     }
 
     // لینک مینیاپلیکیشن (Next.js) همراه با آیدی قرارداد
