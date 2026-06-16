@@ -94,7 +94,6 @@ function SignatureForm() {
             لطفاً در کادر زیر با انگشت (یا موس) امضا کنید:
           </label>
           <div className="border-2 border-dashed border-gray-400 rounded bg-gray-50">
-            {/* @ts-expect-error: React 19 typing compatibility issue */}
             <SignatureCanvas 
               ref={sigCanvas}
               penColor="blue"
