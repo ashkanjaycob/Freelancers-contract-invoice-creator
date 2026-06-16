@@ -6,45 +6,89 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-// Define the Wizard Scene for manual contract creation
+// Define the Full Manual Contract Wizard
 const contractWizard = new Scenes.WizardScene(
   'MANUAL_CONTRACT_WIZARD',
   
-  // Step 1: Ask for Employer Name
+  // Step 1: Welcome & Employer Name
   (ctx) => {
-    ctx.reply('📝 Welcome to the Manual Contract Creator.\n\n1️⃣ Please enter the Employer\'s Full Name (کارفرما):');
-    ctx.wizard.state.contractData = {}; // Initialize empty object to store data
+    ctx.reply('📝 Manual Contract Creator Started.\n\n1️⃣ Please enter the Employer\'s Full Name (نام و نام خانوادگی کارفرما):');
+    ctx.wizard.state.contractData = {}; // Initialize empty memory
     return ctx.wizard.next();
   },
   
-  // Step 2: Save Employer Name, Ask for Contractor Name
+  // Step 2: Save Employer Name -> Ask Employer National ID
   (ctx) => {
     ctx.wizard.state.contractData.employer_name = ctx.message.text;
-    ctx.reply('2️⃣ Please enter the Contractor\'s Full Name (پیمانکار):');
+    ctx.reply('2️⃣ Enter the Employer\'s National ID (کد ملی کارفرما):');
     return ctx.wizard.next();
   },
-  
-  // Step 3: Save Contractor Name, Ask for Total Amount
+
+  // Step 3: Save Employer ID -> Ask Contractor Name
+  (ctx) => {
+    ctx.wizard.state.contractData.employer_national_id = ctx.message.text;
+    ctx.reply('3️⃣ Enter the Contractor\'s Full Name (نام و نام خانوادگی پیمانکار):');
+    return ctx.wizard.next();
+  },
+
+  // Step 4: Save Contractor Name -> Ask Contractor National ID
   (ctx) => {
     ctx.wizard.state.contractData.contractor_name = ctx.message.text;
-    ctx.reply('3️⃣ Please enter the Total Contract Amount in numbers (مبلغ کل):');
+    ctx.reply('4️⃣ Enter the Contractor\'s National ID (کد ملی پیمانکار):');
     return ctx.wizard.next();
   },
   
-  // Step 4: Save Amount, Save to Supabase, and Leave Scene
-  async (ctx) => {
+  // Step 5: Save Contractor ID -> Ask Total Amount
+  (ctx) => {
+    ctx.wizard.state.contractData.contractor_national_id = ctx.message.text;
+    ctx.reply('5️⃣ Enter the Total Contract Amount in numbers (مبلغ کل قرارداد به ریال/تومان):');
+    return ctx.wizard.next();
+  },
+
+  // Step 6: Save Total Amount -> Ask Deposit Amount
+  (ctx) => {
+    // Convert input to a number
     ctx.wizard.state.contractData.total_amount = Number(ctx.message.text);
+    
+    if (isNaN(ctx.wizard.state.contractData.total_amount)) {
+      ctx.reply('❌ Please enter valid numbers only. Type the Total Amount again:');
+      return; // Do not go to next step if it's not a number
+    }
+
+    ctx.reply('6️⃣ Enter the Deposit Amount paid (مبلغ ودیعه پرداختی):');
+    return ctx.wizard.next();
+  },
+  
+  // Step 7: Save Deposit, Calculate Remaining, Save to Supabase, Leave
+  async (ctx) => {
+    const depositAmount = Number(ctx.message.text);
+    
+    if (isNaN(depositAmount)) {
+      ctx.reply('❌ Please enter valid numbers only. Type the Deposit Amount again:');
+      return;
+    }
+
+    ctx.wizard.state.contractData.deposit_amount = depositAmount;
+    
+    // Auto-calculate the remaining amount
+    ctx.wizard.state.contractData.remaining_amount = 
+      ctx.wizard.state.contractData.total_amount - depositAmount;
+
     const data = ctx.wizard.state.contractData;
 
-    await ctx.reply('⏳ Saving contract to Supabase database...');
+    await ctx.reply('⏳ Calculating and saving contract to Supabase database...');
 
-    // Insert data into Supabase 'contracts' table
+    // Insert ALL data into Supabase 'contracts' table
     const { error } = await supabase
       .from('contracts')
       .insert([{
         employer_name: data.employer_name,
+        employer_national_id: data.employer_national_id,
         contractor_name: data.contractor_name,
+        contractor_national_id: data.contractor_national_id,
         total_amount: data.total_amount,
+        deposit_amount: data.deposit_amount,
+        remaining_amount: data.remaining_amount,
         status: 'Pending'
       }]);
 
@@ -52,10 +96,18 @@ const contractWizard = new Scenes.WizardScene(
       console.error('Supabase Error:', error);
       ctx.reply('❌ Error saving to database. Please check server logs.');
     } else {
-      ctx.reply(`✅ Contract saved successfully!\n\n👤 Employer: ${data.employer_name}\n👷 Contractor: ${data.contractor_name}\n💰 Total Amount: ${data.total_amount}\n\nStatus: ⏳ Pending Document Generation`);
+      const successMsg = `✅ Contract saved successfully!\n\n` +
+                         `👤 Employer: ${data.employer_name} (${data.employer_national_id})\n` +
+                         `👷 Contractor: ${data.contractor_name} (${data.contractor_national_id})\n` +
+                         `💰 Total: ${data.total_amount}\n` +
+                         `💵 Deposit: ${data.deposit_amount}\n` +
+                         `💳 Remaining: ${data.remaining_amount}\n\n` +
+                         `Status: ⏳ Pending Document Generation`;
+      ctx.reply(successMsg);
     }
 
-    return ctx.scene.leave(); // Exit the wizard
+    // Exit the wizard
+    return ctx.scene.leave(); 
   }
 );
 
@@ -63,10 +115,10 @@ const contractWizard = new Scenes.WizardScene(
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
 const stage = new Scenes.Stage([contractWizard]);
 
-bot.use(session()); // Session is required for Wizard memory
+bot.use(session()); 
 bot.use(stage.middleware());
 
-// Trigger the wizard using a specific command
+// Trigger the wizard
 bot.command('new_contract', (ctx) => {
   ctx.scene.enter('MANUAL_CONTRACT_WIZARD');
 });
