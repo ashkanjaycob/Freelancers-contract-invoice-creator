@@ -1,19 +1,20 @@
 require('dotenv').config();
 const express = require('express');
-const mongoose = require('mongoose');
+const bot = require('./bots/telegram.bot');
 
 const app = express();
 app.use(express.json());
 
-// Connect to MongoDB Database
-const mongoURI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/fast-e-contract';
-mongoose.connect(mongoURI)
-  .then(() => console.log('✅ Successfully connected to MongoDB'))
-  .catch((err) => console.error('❌ Database connection error:', err));
+// Launch the Telegram Bot
+bot.launch()
+  .then(() => console.log('🤖 Telegram bot is UP and ready for manual entry'))
+  .catch((err) => console.error('❌ Telegram bot launch error:', err));
 
-// Simple test route to ensure server is running
+process.once('SIGINT', () => bot.stop('SIGINT'));
+process.once('SIGTERM', () => bot.stop('SIGTERM'));
+
 app.get('/', (req, res) => {
-  res.send('Electronic contract system server is active!');
+  res.send('e-Contract API is running with Supabase!');
 });
 
 const PORT = process.env.PORT || 3000;
