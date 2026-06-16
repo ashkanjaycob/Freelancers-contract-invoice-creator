@@ -20,6 +20,7 @@ const contractWizard = new Scenes.WizardScene(
   
   // Step 2: Save Employer Name -> Ask Employer National ID
   (ctx) => {
+    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
     ctx.wizard.state.contractData.employer_name = ctx.message.text;
     ctx.reply('2️⃣ Enter the Employer\'s National ID (کد ملی کارفرما):');
     return ctx.wizard.next();
@@ -27,6 +28,7 @@ const contractWizard = new Scenes.WizardScene(
 
   // Step 3: Save Employer ID -> Ask Contractor Name
   (ctx) => {
+    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
     ctx.wizard.state.contractData.employer_national_id = ctx.message.text;
     ctx.reply('3️⃣ Enter the Contractor\'s Full Name (نام و نام خانوادگی پیمانکار):');
     return ctx.wizard.next();
@@ -34,6 +36,7 @@ const contractWizard = new Scenes.WizardScene(
 
   // Step 4: Save Contractor Name -> Ask Contractor National ID
   (ctx) => {
+    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
     ctx.wizard.state.contractData.contractor_name = ctx.message.text;
     ctx.reply('4️⃣ Enter the Contractor\'s National ID (کد ملی پیمانکار):');
     return ctx.wizard.next();
@@ -41,6 +44,7 @@ const contractWizard = new Scenes.WizardScene(
   
   // Step 5: Save Contractor ID -> Ask Total Amount
   (ctx) => {
+    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
     ctx.wizard.state.contractData.contractor_national_id = ctx.message.text;
     ctx.reply('5️⃣ Enter the Total Contract Amount in numbers (مبلغ کل قرارداد به ریال/تومان):');
     return ctx.wizard.next();
@@ -48,6 +52,7 @@ const contractWizard = new Scenes.WizardScene(
 
   // Step 6: Save Total Amount -> Ask Deposit Amount
   (ctx) => {
+    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
     // Convert input to a number
     ctx.wizard.state.contractData.total_amount = Number(ctx.message.text);
     
@@ -62,6 +67,7 @@ const contractWizard = new Scenes.WizardScene(
 
 // Step 7: Save Deposit, Calculate Remaining, Save to Supabase, Create PDF, Leave
   async (ctx) => {
+    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
     const depositAmount = Number(ctx.message.text);
     
     if (isNaN(depositAmount)) {
