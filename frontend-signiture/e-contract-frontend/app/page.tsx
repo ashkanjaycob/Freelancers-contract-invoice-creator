@@ -1,7 +1,6 @@
 'use client'; 
 import React, { useRef, useState, useEffect, Suspense } from 'react';
 import SignatureCanvas from 'react-signature-canvas';
-import axios from 'axios';
 import { useSearchParams } from 'next/navigation';
 
 function SignatureForm() {
@@ -53,8 +52,18 @@ function SignatureForm() {
 
     try {
       // ارسال اطلاعات به بک‌اند Node.js شما
-      const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000';
-      await axios.post(`${backendUrl}/api/sign-contract`, payload);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/sign-contract`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
       alert('✅ قرارداد شما با موفقیت امضا و ثبت شد!');
     } catch (error) {
       console.error('API Error:', error);

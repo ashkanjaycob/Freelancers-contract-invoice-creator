@@ -81,7 +81,7 @@ async function generateContractPDF(data) {
     return Buffer.from(pdfUint8Array);
   } catch (error) {
     console.error('PDF Generation Error:', error);
-    throw new Error('Failed to generate PDF document');
+    throw new Error(`Failed to generate PDF: ${error.message}`);
   }
 }
 
