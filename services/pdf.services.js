@@ -68,7 +68,7 @@ async function generateContractPDF(data) {
     const page = await browser.newPage();
     
     // Set HTML content
-    await page.setContent(htmlContent, { waitUntil: 'networkidle0' });
+    await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' });
     
     // Generate PDF buffer
     const pdfUint8Array = await page.pdf({ 
