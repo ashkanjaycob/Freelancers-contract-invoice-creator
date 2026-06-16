@@ -1,5 +1,6 @@
 const { Telegraf, Scenes, session } = require('telegraf');
 const { createClient } = require('@supabase/supabase-js');
+const { generateContractPDF } = require('../services/pdf.services');
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -58,8 +59,8 @@ const contractWizard = new Scenes.WizardScene(
     ctx.reply('6️⃣ Enter the Deposit Amount paid (مبلغ ودیعه پرداختی):');
     return ctx.wizard.next();
   },
-  
-  // Step 7: Save Deposit, Calculate Remaining, Save to Supabase, Leave
+
+// Step 7: Save Deposit, Calculate Remaining, Save to Supabase, Create PDF, Leave
   async (ctx) => {
     const depositAmount = Number(ctx.message.text);
     
@@ -69,16 +70,13 @@ const contractWizard = new Scenes.WizardScene(
     }
 
     ctx.wizard.state.contractData.deposit_amount = depositAmount;
-    
-    // Auto-calculate the remaining amount
-    ctx.wizard.state.contractData.remaining_amount = 
-      ctx.wizard.state.contractData.total_amount - depositAmount;
+    ctx.wizard.state.contractData.remaining_amount = ctx.wizard.state.contractData.total_amount - depositAmount;
 
     const data = ctx.wizard.state.contractData;
 
-    await ctx.reply('⏳ Calculating and saving contract to Supabase database...');
+    await ctx.reply('⏳ Calculating and saving contract to database...');
 
-    // Insert ALL data into Supabase 'contracts' table
+    // 1. Insert data into Supabase
     const { error } = await supabase
       .from('contracts')
       .insert([{
@@ -94,16 +92,28 @@ const contractWizard = new Scenes.WizardScene(
 
     if (error) {
       console.error('Supabase Error:', error);
-      ctx.reply('❌ Error saving to database. Please check server logs.');
+      await ctx.reply('⚠️ Error saving to database (RLS permissions), but I will still generate your PDF...');
     } else {
-      const successMsg = `✅ Contract saved successfully!\n\n` +
-                         `👤 Employer: ${data.employer_name} (${data.employer_national_id})\n` +
-                         `👷 Contractor: ${data.contractor_name} (${data.contractor_national_id})\n` +
-                         `💰 Total: ${data.total_amount}\n` +
-                         `💵 Deposit: ${data.deposit_amount}\n` +
-                         `💳 Remaining: ${data.remaining_amount}\n\n` +
-                         `Status: ⏳ Pending Document Generation`;
-      ctx.reply(successMsg);
+      await ctx.reply('✅ Contract saved! 🖨️ Generating official PDF document...');
+    }
+
+    // 2. Generate PDF using our new service
+    try {
+      const pdfBuffer = await generateContractPDF(data);
+      
+      // 3. Send the PDF file directly in Telegram
+      await ctx.replyWithDocument(
+        { 
+          source: pdfBuffer, 
+          filename: `Contract_${data.employer_national_id || 'manual'}.pdf` 
+        },
+        { 
+          caption: `📄 قرارداد شما آماده شد!\n\nکارفرما: ${data.employer_name}\nپیمانکار: ${data.contractor_name}` 
+        }
+      );
+    } catch (pdfError) {
+      console.error('PDF Generation/Sending Error:', pdfError);
+      ctx.reply('❌ Database saved, but failed to generate PDF.');
     }
 
     // Exit the wizard
