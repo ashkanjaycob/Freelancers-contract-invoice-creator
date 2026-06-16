@@ -126,7 +126,8 @@ const contractWizard = new Scenes.WizardScene(
     }
 
     // لینک مینیاپلیکیشن (Next.js) همراه با آیدی قرارداد
-    const magicLink = `http://localhost:3001/?id=${contractId}`; 
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+    const magicLink = `${frontendUrl}/?id=${contractId}`; 
 
     await ctx.reply(`✅ قرارداد با موفقیت ثبت شد!\n\nلینک زیر را برای مشتری بفرستید تا امضا کند:\n🔗 ${magicLink}`);
 
