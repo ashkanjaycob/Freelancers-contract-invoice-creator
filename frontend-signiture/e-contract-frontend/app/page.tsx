@@ -4,6 +4,7 @@ import SignatureCanvas from 'react-signature-canvas';
 import { useSearchParams } from 'next/navigation';
 
 function SignatureForm() {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sigCanvas = useRef<any>({});
   const searchParams = useSearchParams();
   const contractId = searchParams.get('id'); // خواندن آیدی از لینک
@@ -93,7 +94,7 @@ function SignatureForm() {
             لطفاً در کادر زیر با انگشت (یا موس) امضا کنید:
           </label>
           <div className="border-2 border-dashed border-gray-400 rounded bg-gray-50">
-            {/* @ts-ignore */}
+            {/* @ts-expect-error: React 19 typing compatibility issue */}
             <SignatureCanvas 
               ref={sigCanvas}
               penColor="blue"
