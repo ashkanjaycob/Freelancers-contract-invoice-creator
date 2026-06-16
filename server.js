@@ -90,7 +90,7 @@ app.post('/api/sign-contract', async (req, res) => {
           filename: `Final_Contract_${contractData.contractor_national_id || 'signed'}.pdf` 
         },
         { 
-          caption: `🎉 تبریک! قرارداد امضا شد.\n\nکارفرما: ${contractData.employer_name}\nمشتری: ${contractData.contractor_name}\nIP ثبت شده: ${securityLog ? securityLog.ip : 'نامشخص'}\nوضعیت: نهایی شده ✅` 
+          caption: `🎉 Congratulations! Contract signed.\n\nEmployer: ${contractData.employer_name}\nContractor: ${contractData.contractor_name}\nRegistered IP: ${securityLog ? securityLog.ip : 'Unknown'}\nStatus: Finalized ✅` 
         }
       );
       console.log(`📩 فایل نهایی قرارداد برای فروشنده به چت ${SELLER_CHAT_ID} ارسال شد.`);
