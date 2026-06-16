@@ -7,16 +7,19 @@ function SignatureForm() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sigCanvas = useRef<any>({});
   const searchParams = useSearchParams();
-  const contractId = searchParams.get('id'); // خواندن آیدی از لینک
+  const contractId = searchParams.get('id');
   const [ipAddress, setIpAddress] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // New State for UX
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
 
-  // دریافت آدرس IP مشتری به محض باز شدن صفحه
+  // Fetch client IP on load
   useEffect(() => {
     fetch('https://api.ipify.org?format=json')
       .then(response => response.json())
       .then(data => setIpAddress(data.ip))
-      .catch(err => console.error('خطا در دریافت IP:', err));
+      .catch(err => console.error('Error fetching IP:', err));
   }, []);
 
   const clearSignature = () => {
@@ -25,24 +28,25 @@ function SignatureForm() {
 
   const saveSignature = async () => {
     if (sigCanvas.current.isEmpty()) {
-      alert('لطفاً ابتدا قرارداد را امضا کنید.');
+      alert('Please sign the contract first.');
       return;
     }
     if (!contractId) {
-      alert('لینک قرارداد نامعتبر است (ID وجود ندارد).');
+      alert('Invalid contract link (ID is missing).');
       return;
     }
 
-    setIsSubmitting(true);
+    setSubmitStatus('loading');
+    setErrorMessage('');
 
-    // ۱. استخراج تصویر امضا به فرمت متن (Base64)
+    // 1. Extract signature to Base64
     const signatureBase64 = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
     
-    // ۲. جمع‌آوری داده‌های امنیتی حقوقی
+    // 2. Gather legal security data
     const securityData = {
       ip: ipAddress,
-      userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : '', // مدل گوشی و مرورگر مشتری
-      timestamp: new Date().toISOString(),   // زمان دقیق
+      userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : '',
+      timestamp: new Date().toISOString(),
     };
 
     const payload = {
@@ -52,7 +56,7 @@ function SignatureForm() {
     };
 
     try {
-      // ارسال اطلاعات به بک‌اند Node.js شما
+      // Send to Node.js backend
       const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/sign-contract`, {
         method: 'POST',
         headers: {
@@ -65,70 +69,128 @@ function SignatureForm() {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      alert('✅ قرارداد شما با موفقیت امضا و ثبت شد!');
+      setSubmitStatus('success');
+      
+      // Attempt to auto-close the window after a short delay
+      setTimeout(() => {
+        try {
+          window.close();
+        } catch (e) {
+          console.error("Could not auto-close window", e);
+        }
+      }, 3000);
+
     } catch (error) {
       console.error('API Error:', error);
-      alert('❌ خطایی در ثبت امضا رخ داد. لطفاً مجدداً تلاش کنید.');
-    } finally {
-      setIsSubmitting(false);
+      setSubmitStatus('error');
+      setErrorMessage('An error occurred while submitting. Please try again.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 md:p-8" dir="rtl">
-      <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
-        
-        {/* هدر قرارداد */}
-        <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-          تایید و امضای قرارداد
-        </h1>
-
-        {/* بخش نمایش متن قرارداد (در نسخه نهایی از دیتابیس خوانده می‌شود) */}
-        <div className="bg-gray-50 border border-gray-200 rounded p-4 mb-6 text-sm text-gray-700 leading-relaxed text-justify">
-          <p>اینجانب با مطالعه کامل شرایط مندرج در فایل قرارداد، صحت اطلاعات و تعهدات مالی خود را تایید می‌نمایم...</p>
+    <>
+      {/* Full screen lock/loading overlay */}
+      {submitStatus !== 'idle' && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black bg-opacity-75 text-white p-4 backdrop-blur-sm transition-all duration-300">
+          {submitStatus === 'loading' && (
+            <div className="flex flex-col items-center animate-pulse">
+              <div className="w-16 h-16 border-4 border-t-transparent border-white rounded-full animate-spin mb-6"></div>
+              <h2 className="text-2xl font-semibold tracking-wide">Submitting Signature...</h2>
+              <p className="text-sm mt-3 opacity-80">Please wait and do not close this page.</p>
+            </div>
+          )}
+          {submitStatus === 'success' && (
+            <div className="flex flex-col items-center text-center max-w-sm">
+              <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-green-500/30">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
+              </div>
+              <h2 className="text-3xl font-bold text-green-400 mb-2">Signature Saved!</h2>
+              <p className="text-gray-200 text-lg mb-6">Your signature has been successfully registered to the contract.</p>
+              <div className="bg-white/10 rounded-lg p-4 mb-6 border border-white/20">
+                <p className="text-gray-100 font-medium">You can now safely close this page and return to Telegram.</p>
+              </div>
+              <button 
+                onClick={() => window.close()} 
+                className="px-8 py-3 bg-white text-gray-900 rounded-lg font-bold shadow hover:bg-gray-200 transition-colors"
+              >
+                Close Window
+              </button>
+            </div>
+          )}
+          {submitStatus === 'error' && (
+            <div className="flex flex-col items-center text-center max-w-sm">
+              <div className="w-20 h-20 bg-red-500 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-red-500/30">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+              </div>
+              <h2 className="text-3xl font-bold text-red-400 mb-2">Submission Failed</h2>
+              <p className="text-gray-200 text-lg mb-6">{errorMessage}</p>
+              <button 
+                onClick={() => setSubmitStatus('idle')} 
+                className="px-8 py-3 bg-white text-gray-900 rounded-lg font-bold shadow hover:bg-gray-200 transition-colors"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
         </div>
+      )}
 
-        {/* بوم امضا (Canvas) */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            لطفاً در کادر زیر با انگشت (یا موس) امضا کنید:
-          </label>
-          <div className="border-2 border-dashed border-gray-400 rounded bg-gray-50">
-            <SignatureCanvas 
-              ref={sigCanvas}
-              penColor="blue"
-              canvasProps={{ className: 'w-full h-48 sm:h-64 cursor-crosshair' }} 
-            />
-          </div>
-        </div>
-
-        {/* دکمه‌های کنترل */}
-        <div className="flex justify-between items-center gap-4">
-          <button 
-            onClick={clearSignature}
-            className="px-4 py-2 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 transition"
-          >
-            پاک کردن امضا
-          </button>
+      <div className="min-h-screen bg-gray-100 p-4 md:p-8">
+        <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-md overflow-hidden p-6">
           
-          <button 
-            onClick={saveSignature}
-            disabled={isSubmitting}
-            className="px-6 py-2 text-white bg-green-600 rounded shadow hover:bg-green-700 transition disabled:bg-gray-400"
-          >
-            {isSubmitting ? 'در حال ثبت...' : 'تایید نهایی و ثبت'}
-          </button>
-        </div>
+          {/* Contract Header */}
+          <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
+            Contract Approval & Signature
+          </h1>
 
+          {/* Contract Text Display */}
+          <div className="bg-gray-50 border border-gray-200 rounded p-4 mb-6 text-sm text-gray-700 leading-relaxed text-justify">
+            <p>I hereby confirm that I have fully read the terms and conditions outlined in the contract file, and I verify the accuracy of the information and my financial obligations...</p>
+          </div>
+
+          {/* Signature Canvas */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Please sign inside the box below using your finger or mouse:
+            </label>
+            <div className="border-2 border-dashed border-gray-400 rounded bg-gray-50 overflow-hidden relative touch-none">
+              <SignatureCanvas 
+                ref={sigCanvas}
+                penColor="blue"
+                canvasProps={{ className: 'w-full h-48 sm:h-64 cursor-crosshair' }} 
+              />
+            </div>
+          </div>
+
+          {/* Control Buttons */}
+          <div className="flex justify-between items-center gap-4">
+            <button 
+              onClick={clearSignature}
+              disabled={submitStatus !== 'idle'}
+              className="px-4 py-2 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Clear Signature
+            </button>
+            
+            <button 
+              onClick={saveSignature}
+              disabled={submitStatus !== 'idle'}
+              className="px-6 py-2 text-white bg-green-600 rounded shadow hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
+            >
+              Submit Signature
+            </button>
+          </div>
+
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-// برای رفع خطای Next.js باید کامپوننت را در Suspense قرار دهیم
+// Next.js requires the component to be in Suspense when using searchParams
 export default function SignaturePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-100 font-sans" dir="rtl"><div className="text-xl text-gray-600">در حال بارگذاری...</div></div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-100 font-sans"><div className="text-xl text-gray-600">Loading...</div></div>}>
       <SignatureForm />
     </Suspense>
   );
