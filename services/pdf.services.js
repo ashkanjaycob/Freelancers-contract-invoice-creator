@@ -1,5 +1,3 @@
-const puppeteer = require('puppeteer');
-
 async function generateContractPDF(data) {
   // HTML Template based on the uploaded Website Design Contract
   const htmlContent = `
@@ -61,6 +59,7 @@ async function generateContractPDF(data) {
 
   try {
     // Launch headless browser
+    const puppeteer = await import('puppeteer');
     const browser = await puppeteer.launch({ 
       headless: true, 
       args: ['--no-sandbox', '--disable-setuid-sandbox'] 
