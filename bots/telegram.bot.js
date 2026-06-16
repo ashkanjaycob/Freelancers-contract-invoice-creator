@@ -129,7 +129,13 @@ const contractWizard = new Scenes.WizardScene(
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
     const magicLink = `${frontendUrl}/?id=${contractId}`; 
 
-    await ctx.reply(`✅ قرارداد با موفقیت ثبت شد!\n\nلینک زیر را برای مشتری بفرستید تا امضا کند:\n🔗 ${magicLink}`);
+    await ctx.reply(
+      `✅ قرارداد با موفقیت ثبت شد!\n\n` +
+      `🔗 <a href="${magicLink}"><b>ورود به صفحه امضای قرارداد</b></a>\n\n` +
+      `کپی کردن لینک (با لمس روی آن):\n` +
+      `<code>${magicLink}</code>`,
+      { parse_mode: 'HTML' }
+    );
 
     // Exit the wizard
     return ctx.scene.leave(); 
