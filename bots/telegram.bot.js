@@ -77,7 +77,7 @@ const contractWizard = new Scenes.WizardScene(
     await ctx.reply('⏳ Calculating and saving contract to database...');
 
     // 1. Insert data into Supabase
-    const { error } = await supabase
+    const { data: savedData, error } = await supabase
       .from('contracts')
       .insert([{
         employer_name: data.employer_name,
@@ -88,14 +88,22 @@ const contractWizard = new Scenes.WizardScene(
         deposit_amount: data.deposit_amount,
         remaining_amount: data.remaining_amount,
         status: 'Pending'
-      }]);
+      }])
+      .select();
 
     if (error) {
       console.error('Supabase Error:', error);
-      await ctx.reply('⚠️ Error saving to database (RLS permissions), but I will still generate your PDF...');
-    } else {
-      await ctx.reply('✅ Contract saved! 🖨️ Generating official PDF document...');
+      await ctx.reply('❌ Error saving to database.');
+      return ctx.scene.leave();
+    } 
+
+    const contractId = savedData && savedData[0] ? savedData[0].id : null;
+    if (!contractId) {
+      await ctx.reply('❌ Database saved, but failed to retrieve Contract ID.');
+      return ctx.scene.leave();
     }
+
+    await ctx.reply('✅ Contract saved! 🖨️ Generating official PDF document...');
 
     // 2. Generate PDF using our new service
     try {
@@ -113,8 +121,13 @@ const contractWizard = new Scenes.WizardScene(
       );
     } catch (pdfError) {
       console.error('PDF Generation/Sending Error:', pdfError);
-      ctx.reply('❌ Database saved, but failed to generate PDF.');
+      await ctx.reply('⚠️ Failed to generate PDF, but database was saved.');
     }
+
+    // لینک مینیاپلیکیشن (Next.js) همراه با آیدی قرارداد
+    const magicLink = `http://localhost:3001/?id=${contractId}`; 
+
+    await ctx.reply(`✅ قرارداد با موفقیت ثبت شد!\n\nلینک زیر را برای مشتری بفرستید تا امضا کند:\n🔗 ${magicLink}`);
 
     // Exit the wizard
     return ctx.scene.leave(); 

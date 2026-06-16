@@ -1,10 +1,13 @@
 'use client'; 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, Suspense } from 'react';
 import SignatureCanvas from 'react-signature-canvas';
 import axios from 'axios';
+import { useSearchParams } from 'next/navigation';
 
-export default function SignaturePage() {
-  const sigCanvas = useRef({});
+function SignatureForm() {
+  const sigCanvas = useRef<any>({});
+  const searchParams = useSearchParams();
+  const contractId = searchParams.get('id'); // خواندن آیدی از لینک
   const [ipAddress, setIpAddress] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -25,6 +28,10 @@ export default function SignaturePage() {
       alert('لطفاً ابتدا قرارداد را امضا کنید.');
       return;
     }
+    if (!contractId) {
+      alert('لینک قرارداد نامعتبر است (ID وجود ندارد).');
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -34,23 +41,22 @@ export default function SignaturePage() {
     // ۲. جمع‌آوری داده‌های امنیتی حقوقی
     const securityData = {
       ip: ipAddress,
-      userAgent: window.navigator.userAgent, // مدل گوشی و مرورگر مشتری
+      userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : '', // مدل گوشی و مرورگر مشتری
       timestamp: new Date().toISOString(),   // زمان دقیق
     };
 
     const payload = {
-      contractId: "شناسه_قرارداد", // این شناسه را بعداً از URL می‌گیریم
+      contractId: contractId,
       signature: signatureBase64,
       securityLog: securityData
     };
 
     try {
       // ارسال اطلاعات به بک‌اند Node.js شما
-      // await axios.post('لینک_بک_اند_شما/api/sign-contract', payload);
-      
-      console.log('اطلاعات ارسال شده:', payload);
+      await axios.post('http://localhost:3000/api/sign-contract', payload);
       alert('✅ قرارداد شما با موفقیت امضا و ثبت شد!');
     } catch (error) {
+      console.error('API Error:', error);
       alert('❌ خطایی در ثبت امضا رخ داد. لطفاً مجدداً تلاش کنید.');
     } finally {
       setIsSubmitting(false);
@@ -77,6 +83,7 @@ export default function SignaturePage() {
             لطفاً در کادر زیر با انگشت (یا موس) امضا کنید:
           </label>
           <div className="border-2 border-dashed border-gray-400 rounded bg-gray-50">
+            {/* @ts-ignore */}
             <SignatureCanvas 
               ref={sigCanvas}
               penColor="blue"
@@ -105,5 +112,14 @@ export default function SignaturePage() {
 
       </div>
     </div>
+  );
+}
+
+// برای رفع خطای Next.js باید کامپوننت را در Suspense قرار دهیم
+export default function SignaturePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-gray-100 font-sans" dir="rtl"><div className="text-xl text-gray-600">در حال بارگذاری...</div></div>}>
+      <SignatureForm />
+    </Suspense>
   );
 }
