@@ -286,11 +286,17 @@ const stage = new Scenes.Stage([setupWizard, contractWizard]);
 
 bot.use(session()); 
 
-// Register commands BEFORE stage.middleware() so they intercept text before scenes do!
-bot.command('cancel', (ctx) => {
-  if (ctx.scene) ctx.scene.leave();
-  ctx.reply('❌ Operation cancelled.');
+// Custom interceptor to force-quit scenes on commands
+bot.use((ctx, next) => {
+  if (ctx.message && ctx.message.text && ctx.message.text.startsWith('/')) {
+    if (ctx.session && ctx.session.__scenes) {
+      delete ctx.session.__scenes; // Wipe active scene from session
+    }
+  }
+  return next();
 });
+
+bot.use(stage.middleware());
 
 bot.telegram.setMyCommands([
   { command: 'start', description: 'Start the bot' },
@@ -298,6 +304,10 @@ bot.telegram.setMyCommands([
   { command: 'settings', description: 'Edit your profile & settings' },
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
+
+bot.command('cancel', (ctx) => {
+  ctx.reply('❌ Operation cancelled.');
+});
 
 bot.command('settings', async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
@@ -353,9 +363,6 @@ bot.start(async (ctx) => {
     ctx.scene.enter('SETUP_WIZARD');
   }
 });
-
-// Finally, if it wasn't a command, pass it to the active scene wizard!
-bot.use(stage.middleware());
 
 // Fallback for non-scene messages
 bot.on('text', (ctx) => {
