@@ -57,6 +57,28 @@ app.get('/api/contract/:id/status', async (req, res) => {
   }
 });
 
+// Endpoint to save profile signature
+app.post('/api/save-profile-signature', async (req, res) => {
+  const { telegram_id, signature } = req.body;
+
+  if (!telegram_id || !signature) {
+    return res.status(400).json({ error: 'Missing information' });
+  }
+
+  try {
+    const { error } = await supabase
+      .from('users')
+      .update({ signature })
+      .eq('telegram_id', telegram_id);
+
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error saving profile signature:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // درگاه دریافت امضا و بروزرسانی قرارداد
 app.post('/api/sign-contract', async (req, res) => {
   const { contractId, signature, securityLog } = req.body;
@@ -78,10 +100,24 @@ app.post('/api/sign-contract', async (req, res) => {
       throw new Error('قرارداد یافت نشد');
     }
 
-    // ۲. آپدیت وضعیت قرارداد در Supabase به "Signed"
+    // ۲. Determine which signature is missing and save to DB
+    const updatePayload = { 
+      status: 'Signed',
+      security_log: securityLog
+    };
+    
+    if (!contractData.employer_signature) {
+      updatePayload.employer_signature = signature;
+      contractData.employer_signature = signature;
+    } else {
+      updatePayload.contractor_signature = signature;
+      contractData.contractor_signature = signature;
+    }
+    contractData.security_log = securityLog;
+
     const { error: updateError } = await supabase
       .from('contracts')
-      .update({ status: 'Signed' })
+      .update(updatePayload)
       .eq('id', contractId);
 
     if (updateError) {
@@ -89,14 +125,8 @@ app.post('/api/sign-contract', async (req, res) => {
       throw updateError;
     }
 
-    // ۳. ترکیب اطلاعات دیتابیس با امضای جدید برای ساخت PDF نهایی
-    const finalDataForPdf = {
-      ...contractData,
-      signature: signature,
-      securityLog: securityLog
-    };
-
-    const finalPdfBuffer = await generateContractPDF(finalDataForPdf);
+    // ۳. Generate final PDF using updated contract data
+    const finalPdfBuffer = await generateContractPDF(contractData);
     
     console.log(`✅ قرارداد ${contractId} مهر و امضا شد!`);
 

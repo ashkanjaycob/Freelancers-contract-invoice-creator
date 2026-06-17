@@ -8,6 +8,7 @@ function SignatureForm() {
   const sigCanvas = useRef<any>({});
   const searchParams = useSearchParams();
   const contractId = searchParams.get('id');
+  const profileId = searchParams.get('profile_id');
   const [ipAddress, setIpAddress] = useState('');
   
   // New State for UX
@@ -23,6 +24,11 @@ function SignatureForm() {
       .catch(err => console.error('Error fetching IP:', err));
 
     // 2. Check Contract Status
+    if (profileId) {
+      setSubmitStatus('idle'); // Skip contract check for profile mode
+      return;
+    }
+    
     if (!contractId) {
       setSubmitStatus('idle');
       return;
@@ -48,11 +54,11 @@ function SignatureForm() {
 
   const saveSignature = async () => {
     if (sigCanvas.current.isEmpty()) {
-      alert('Please sign the contract first.');
+      alert('Please draw your signature first.');
       return;
     }
-    if (!contractId) {
-      alert('Invalid contract link (ID is missing).');
+    if (!contractId && !profileId) {
+      alert('Invalid link (ID is missing).');
       return;
     }
 
@@ -76,14 +82,20 @@ function SignatureForm() {
     };
 
     try {
-      // Send to Node.js backend
-      const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/sign-contract`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
+      let response;
+      if (profileId) {
+        response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/save-profile-signature`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ telegram_id: profileId, signature: signatureBase64 })
+        });
+      } else {
+        response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/sign-contract`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -178,12 +190,14 @@ function SignatureForm() {
           
           {/* Contract Header */}
           <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-            Contract Approval & Signature
+            {profileId ? 'Your Permanent Profile Signature' : 'Contract E-Signature'}
           </h1>
 
           {/* Contract Text Display */}
           <div className="bg-gray-50 border border-gray-200 rounded p-4 mb-6 text-sm text-gray-700 leading-relaxed text-justify">
-            <p>I hereby confirm that I have fully read the terms and conditions outlined in the contract file, and I verify the accuracy of the information and my financial obligations...</p>
+            <p>{profileId 
+              ? 'Please draw your signature below. This signature will be permanently saved to your profile and automatically applied to all future contracts you create. You can update it at any time.' 
+              : 'I hereby confirm that I have fully read the terms and conditions outlined in the contract file, and I verify the accuracy of the information and my financial obligations...'}</p>
           </div>
 
           {/* Signature Canvas */}

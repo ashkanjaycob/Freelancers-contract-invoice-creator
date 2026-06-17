@@ -80,15 +80,16 @@ async function generateContractPDF(data) {
       <div class="signatures">
         <div class="signature-box">
           <strong>Client Signature:</strong><br>
-          ${data.employer_name}
+          ${data.employer_name}<br>
+          ${data.employer_signature ? `<img src="${data.employer_signature}" alt="Signature" style="max-height: 80px; margin-top: 10px;" />` : '<span style="color: red;">(Awaiting Signature)</span>'}<br>
         </div>
         <div class="signature-box">
           <strong>Contractor Signature:</strong><br>
           ${data.contractor_name}<br>
-          ${data.signature ? `<img src="${data.signature}" alt="Signature" style="max-height: 80px; margin-top: 10px;" />` : '<span style="color: red;">(Awaiting Signature)</span>'}<br>
-          ${data.securityLog ? `<div style="font-size: 10px; color: gray; margin-top: 5px;">IP: ${data.securityLog.ip}<br>Time: ${data.securityLog.timestamp}</div>` : ''}
+          ${data.contractor_signature ? `<img src="${data.contractor_signature}" alt="Signature" style="max-height: 80px; margin-top: 10px;" />` : '<span style="color: red;">(Awaiting Signature)</span>'}<br>
         </div>
       </div>
+      ${data.security_log ? `<div style="font-size: 10px; color: gray; margin-top: 20px; text-align: center;">Document Finalized by IP: ${data.security_log.ip} | Time: ${data.security_log.timestamp}</div>` : ''}
     </body>
     </html>
   `;
