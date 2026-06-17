@@ -154,9 +154,13 @@ const setupWizard = new Scenes.WizardScene(
     
     const loadingMsg = await ctx.reply('⏳ Saving your profile...');
     
+    // Remove temporary fields before saving to DB
+    const dbData = { ...ctx.wizard.state.userData };
+    delete dbData.phone_prefix;
+    
     const { error } = await supabase
       .from('users')
-      .upsert([ctx.wizard.state.userData], { onConflict: 'telegram_id' });
+      .upsert([dbData], { onConflict: 'telegram_id' });
 
     if (error) {
       console.error('Supabase Setup Error:', error);
