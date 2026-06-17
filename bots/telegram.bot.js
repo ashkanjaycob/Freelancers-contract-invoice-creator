@@ -162,7 +162,17 @@ const setupWizard = new Scenes.WizardScene(
       console.error('Supabase Setup Error:', error);
       await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Error saving profile. Please try /settings again.');
     } else {
-      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '✅ Profile saved successfully! You never have to type this again.\n\nSend /new_contract to generate a contract.');
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+      const sigLink = `${frontendUrl}/?profile_id=${ctx.chat.id}`;
+      
+      await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
+      await ctx.reply(
+        `✅ Profile saved successfully!\n\n` +
+        `To make your contracts legally binding, please draw your permanent digital signature once:\n\n` +
+        `🔗 <a href="${sigLink}"><b>Draw Your Signature</b></a>\n\n` +
+        `Once you've signed, you never have to do this again! Type /new_contract to begin.`,
+        { parse_mode: 'HTML' }
+      );
     }
     return ctx.scene.leave();
   }
@@ -330,6 +340,7 @@ const contractWizard = new Scenes.WizardScene(
       dbPayload.employer_vat_id = user.vat_id;
       dbPayload.employer_email = user.email;
       dbPayload.employer_phone = user.phone;
+      dbPayload.employer_signature = user.signature || null;
       
       dbPayload.contractor_name = data.other_name;
       dbPayload.contractor_address = data.other_address;
@@ -342,6 +353,7 @@ const contractWizard = new Scenes.WizardScene(
       dbPayload.contractor_vat_id = user.vat_id;
       dbPayload.contractor_email = user.email;
       dbPayload.contractor_phone = user.phone;
+      dbPayload.contractor_signature = user.signature || null;
       
       dbPayload.employer_name = data.other_name;
       dbPayload.employer_address = data.other_address;
