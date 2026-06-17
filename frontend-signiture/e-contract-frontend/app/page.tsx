@@ -11,16 +11,36 @@ function SignatureForm() {
   const [ipAddress, setIpAddress] = useState('');
   
   // New State for UX
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [submitStatus, setSubmitStatus] = useState<'fetching' | 'idle' | 'loading' | 'success' | 'error' | 'already_signed'>('fetching');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Fetch client IP on load
+  // Fetch client IP and check contract status on load
   useEffect(() => {
+    // 1. Fetch IP
     fetch('https://api.ipify.org?format=json')
       .then(response => response.json())
       .then(data => setIpAddress(data.ip))
       .catch(err => console.error('Error fetching IP:', err));
-  }, []);
+
+    // 2. Check Contract Status
+    if (!contractId) {
+      setSubmitStatus('idle');
+      return;
+    }
+    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/contract/${contractId}/status`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'Signed') {
+          setSubmitStatus('already_signed');
+        } else {
+          setSubmitStatus('idle');
+        }
+      })
+      .catch(err => {
+        console.error('Error fetching status:', err);
+        setSubmitStatus('idle');
+      });
+  }, [contractId]);
 
   const clearSignature = () => {
     sigCanvas.current.clear();
@@ -92,6 +112,24 @@ function SignatureForm() {
       {/* Full screen lock/loading overlay */}
       {submitStatus !== 'idle' && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black bg-opacity-75 text-white p-4 backdrop-blur-sm transition-all duration-300">
+          {submitStatus === 'fetching' && (
+            <div className="flex flex-col items-center animate-pulse">
+              <div className="w-16 h-16 border-4 border-t-transparent border-white rounded-full animate-spin mb-6"></div>
+              <h2 className="text-2xl font-semibold tracking-wide">Loading Contract...</h2>
+            </div>
+          )}
+          {submitStatus === 'already_signed' && (
+            <div className="flex flex-col items-center text-center max-w-sm">
+              <div className="w-20 h-20 bg-blue-500 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-blue-500/30">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+              </div>
+              <h2 className="text-3xl font-bold text-blue-400 mb-2">Already Signed</h2>
+              <p className="text-gray-200 text-lg mb-6">This contract has already been securely signed and finalized.</p>
+              <div className="bg-white/10 rounded-lg p-4 mb-6 border border-white/20">
+                <p className="text-gray-100 font-medium">You can now safely close this page.</p>
+              </div>
+            </div>
+          )}
           {submitStatus === 'loading' && (
             <div className="flex flex-col items-center animate-pulse">
               <div className="w-16 h-16 border-4 border-t-transparent border-white rounded-full animate-spin mb-6"></div>

@@ -35,6 +35,28 @@ app.get('/', (req, res) => {
   res.send('e-Contract API is running with Supabase!');
 });
 
+// Endpoint to check if a contract is already signed
+app.get('/api/contract/:id/status', async (req, res) => {
+  const contractId = req.params.id;
+  if (!contractId) return res.status(400).json({ error: 'Missing contract ID' });
+
+  try {
+    const { data, error } = await supabase
+      .from('contracts')
+      .select('status')
+      .eq('id', contractId)
+      .single();
+
+    if (error || !data) {
+      return res.status(404).json({ error: 'Contract not found' });
+    }
+
+    res.json({ status: data.status });
+  } catch (error) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // درگاه دریافت امضا و بروزرسانی قرارداد
 app.post('/api/sign-contract', async (req, res) => {
   const { contractId, signature, securityLog } = req.body;

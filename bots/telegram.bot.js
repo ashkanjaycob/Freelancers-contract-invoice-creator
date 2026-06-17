@@ -4,6 +4,7 @@ const { generateContractPDF } = require('../services/pdf.services');
 
 // Helpers
 const isValidString = (str) => typeof str === 'string' && str.trim().length >= 2;
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
 
 // Initialize Supabase Client
@@ -60,20 +61,70 @@ const setupWizard = new Scenes.WizardScene(
     return ctx.wizard.next();
   },
 
-  // Step 5: Save VAT -> Ask Country
+  // Step 5: Save VAT -> Ask Email
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
     ctx.wizard.state.userData.vat_id = ctx.message.text.trim();
-    ctx.reply('4️⃣ What is your Country? (This sets the Governing Law in the contract):');
+    ctx.reply('4️⃣ Please enter your Email Address:');
     return ctx.wizard.next();
   },
 
-  // Step 6: Save Country -> Ask Currency
+  // Step 6: Save Email -> Ask Phone Code
+  (ctx) => {
+    const emailInput = ctx.message?.text?.trim();
+    if (!emailInput || !isValidEmail(emailInput)) return ctx.reply('❌ Invalid email format. Try again:');
+    ctx.wizard.state.userData.email = emailInput;
+    ctx.reply(
+      '5️⃣ Select your phone country code:',
+      Markup.inlineKeyboard([
+        [Markup.button.callback('🇺🇸 USA (+1)', 'phonecode_+1'), Markup.button.callback('🇬🇧 UK (+44)', 'phonecode_+44')],
+        [Markup.button.callback('🇩🇪 GER (+49)', 'phonecode_+49'), Markup.button.callback('🇦🇪 UAE (+971)', 'phonecode_+971')],
+        [Markup.button.callback('Other / Manual Type', 'phonecode_manual')]
+      ])
+    );
+    return ctx.wizard.next();
+  },
+
+  // Step 6.5: Handle Phone Code -> Ask Phone Number
+  async (ctx) => {
+    if (ctx.callbackQuery && ctx.callbackQuery.data.startsWith('phonecode_')) {
+      const code = ctx.callbackQuery.data.replace('phonecode_', '');
+      await ctx.answerCbQuery();
+      if (code === 'manual') {
+        ctx.wizard.state.userData.phone_prefix = '';
+        ctx.reply('Please enter your full phone number including the country code (e.g. +33 612345678):');
+      } else {
+        ctx.wizard.state.userData.phone_prefix = code;
+        ctx.reply(`You selected ${code}. Now enter the rest of your phone number:`);
+      }
+      return ctx.wizard.next();
+    } else {
+      ctx.reply('Please use the buttons to select a country code.');
+      return;
+    }
+  },
+
+  // Step 7: Save Phone -> Ask Country
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid phone number. Try again:');
+    
+    const prefix = ctx.wizard.state.userData.phone_prefix || '';
+    let rawPhone = ctx.message.text.trim();
+    if (prefix && rawPhone.startsWith(prefix)) {
+      rawPhone = rawPhone.substring(prefix.length).trim();
+    }
+    
+    ctx.wizard.state.userData.phone = (prefix + ' ' + rawPhone).trim();
+    ctx.reply('6️⃣ What is your Country? (This sets the Governing Law in the contract):');
+    return ctx.wizard.next();
+  },
+
+  // Step 8: Save Country -> Ask Currency
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid country. Try again:');
     ctx.wizard.state.userData.country_name = ctx.message.text.trim();
     ctx.reply(
-      '5️⃣ Select your default Currency:',
+      '7️⃣ Select your default Currency:',
       Markup.inlineKeyboard([
         [Markup.button.callback('🇺🇸 USD ($)', 'curr_USD'), Markup.button.callback('🇪🇺 EUR (€)', 'curr_EUR')],
         [Markup.button.callback('🇬🇧 GBP (£)', 'curr_GBP')]
@@ -82,13 +133,13 @@ const setupWizard = new Scenes.WizardScene(
     return ctx.wizard.next();
   },
 
-  // Step 7: Save Currency -> Ask Job Category
+  // Step 9: Save Currency -> Ask Job Category
   async (ctx) => {
     if (ctx.callbackQuery) {
       const curr = ctx.callbackQuery.data.replace('curr_', '');
       ctx.wizard.state.userData.default_currency = curr;
       await ctx.answerCbQuery();
-      ctx.reply('6️⃣ Enter the general description of services you provide (e.g. "Web Development & Design Services"):');
+      ctx.reply('8️⃣ Enter the general description of services you provide (e.g. "Web Development & Design Services"):');
       return ctx.wizard.next();
     } else {
       ctx.reply('Please use the buttons to select a currency.');
@@ -96,7 +147,7 @@ const setupWizard = new Scenes.WizardScene(
     }
   },
 
-  // Step 8: Save Job -> Save to DB
+  // Step 10: Save Job -> Save to DB
   async (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid description. Try again:');
     ctx.wizard.state.userData.default_service = ctx.message.text.trim();
@@ -166,17 +217,67 @@ const contractWizard = new Scenes.WizardScene(
     return ctx.wizard.next();
   },
 
-  // Step 4: Save Other VAT -> Ask Total Amount
+  // Step 4: Save Other VAT -> Ask Other Email
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
     ctx.wizard.state.contractData.other_vat = ctx.message.text.trim();
-    
-    const curr = ctx.wizard.state.user.default_currency;
-    ctx.reply(`4️⃣ Enter the Total Contract Amount (in numbers, ${curr}):`);
+    ctx.reply(`4️⃣ Enter the ${ctx.wizard.state.targetParty}'s Email Address:`);
     return ctx.wizard.next();
   },
 
-  // Step 5: Save Total Amount -> Ask Deposit
+  // Step 5: Save Other Email -> Ask Other Phone Code
+  (ctx) => {
+    const emailInput = ctx.message?.text?.trim();
+    if (!emailInput || !isValidEmail(emailInput)) return ctx.reply('❌ Invalid email format. Try again:');
+    ctx.wizard.state.contractData.other_email = emailInput;
+    ctx.reply(
+      `5️⃣ Select the ${ctx.wizard.state.targetParty}'s phone country code:`,
+      Markup.inlineKeyboard([
+        [Markup.button.callback('🇺🇸 USA (+1)', 'phonecode_+1'), Markup.button.callback('🇬🇧 UK (+44)', 'phonecode_+44')],
+        [Markup.button.callback('🇩🇪 GER (+49)', 'phonecode_+49'), Markup.button.callback('🇦🇪 UAE (+971)', 'phonecode_+971')],
+        [Markup.button.callback('Other / Manual Type', 'phonecode_manual')]
+      ])
+    );
+    return ctx.wizard.next();
+  },
+
+  // Step 5.5: Handle Phone Code -> Ask Phone Number
+  async (ctx) => {
+    if (ctx.callbackQuery && ctx.callbackQuery.data.startsWith('phonecode_')) {
+      const code = ctx.callbackQuery.data.replace('phonecode_', '');
+      await ctx.answerCbQuery();
+      if (code === 'manual') {
+        ctx.wizard.state.contractData.other_phone_prefix = '';
+        ctx.reply(`Please enter the ${ctx.wizard.state.targetParty}'s full phone number including the country code:`);
+      } else {
+        ctx.wizard.state.contractData.other_phone_prefix = code;
+        ctx.reply(`Selected ${code}. Now enter the rest of the ${ctx.wizard.state.targetParty}'s phone number:`);
+      }
+      return ctx.wizard.next();
+    } else {
+      ctx.reply('Please use the buttons to select a country code.');
+      return;
+    }
+  },
+
+  // Step 6: Save Other Phone -> Ask Total Amount
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid phone number. Try again:');
+    
+    const prefix = ctx.wizard.state.contractData.other_phone_prefix || '';
+    let rawPhone = ctx.message.text.trim();
+    if (prefix && rawPhone.startsWith(prefix)) {
+      rawPhone = rawPhone.substring(prefix.length).trim();
+    }
+    
+    ctx.wizard.state.contractData.other_phone = (prefix + ' ' + rawPhone).trim();
+    
+    const curr = ctx.wizard.state.user.default_currency;
+    ctx.reply(`6️⃣ Enter the Total Contract Amount (in numbers, ${curr}):`);
+    return ctx.wizard.next();
+  },
+
+  // Step 7: Save Total Amount -> Ask Deposit
   (ctx) => {
     if (!ctx.message || !ctx.message.text) return;
     const amountStr = ctx.message.text.replace(/,/g, '');
@@ -186,11 +287,11 @@ const contractWizard = new Scenes.WizardScene(
 
     const curr = ctx.wizard.state.user.default_currency;
     ctx.wizard.state.contractData.total_amount = amount;
-    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n5️⃣ Enter the Deposit Amount paid upfront:`);
+    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n7️⃣ Enter the Deposit Amount paid upfront:`);
     return ctx.wizard.next();
   },
 
-  // Step 6: Save Deposit, Insert to DB, Create PDF
+  // Step 8: Save Deposit, Insert to DB, Create PDF
   async (ctx) => {
     if (!ctx.message || !ctx.message.text) return;
     const depositStr = ctx.message.text.replace(/,/g, '');
@@ -227,16 +328,26 @@ const contractWizard = new Scenes.WizardScene(
       dbPayload.employer_name = user.full_name;
       dbPayload.employer_address = user.address;
       dbPayload.employer_vat_id = user.vat_id;
+      dbPayload.employer_email = user.email;
+      dbPayload.employer_phone = user.phone;
+      
       dbPayload.contractor_name = data.other_name;
       dbPayload.contractor_address = data.other_address;
       dbPayload.contractor_vat_id = data.other_vat;
+      dbPayload.contractor_email = data.other_email;
+      dbPayload.contractor_phone = data.other_phone;
     } else {
       dbPayload.contractor_name = user.full_name;
       dbPayload.contractor_address = user.address;
       dbPayload.contractor_vat_id = user.vat_id;
+      dbPayload.contractor_email = user.email;
+      dbPayload.contractor_phone = user.phone;
+      
       dbPayload.employer_name = data.other_name;
       dbPayload.employer_address = data.other_address;
       dbPayload.employer_vat_id = data.other_vat;
+      dbPayload.employer_email = data.other_email;
+      dbPayload.employer_phone = data.other_phone;
     }
 
     const loadingMsg = await ctx.reply('⏳ Generating PDF and saving...');
@@ -301,12 +412,86 @@ bot.use(stage.middleware());
 bot.telegram.setMyCommands([
   { command: 'start', description: 'Start the bot' },
   { command: 'new_contract', description: 'Create a new contract' },
+  { command: 'my_contracts', description: 'View your contract history' },
   { command: 'settings', description: 'Edit your profile & settings' },
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
 
 bot.command('cancel', (ctx) => {
   ctx.reply('❌ Operation cancelled.');
+});
+
+bot.command('my_contracts', async (ctx) => {
+  if (ctx.scene) ctx.scene.leave();
+  
+  const loadingMsg = await ctx.reply('⏳ Fetching your contracts...');
+  
+  const { data: contracts, error } = await supabase
+    .from('contracts')
+    .select('id, employer_name, contractor_name, status, created_at')
+    .eq('payment_ref_number', String(ctx.chat.id))
+    .eq('status', 'Signed')
+    .order('created_at', { ascending: false })
+    .limit(10);
+
+  await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
+
+  if (error) {
+    console.error('Fetch Contracts Error:', error);
+    return ctx.reply('❌ Failed to fetch contracts. Please try again.');
+  }
+
+  if (!contracts || contracts.length === 0) {
+    return ctx.reply('📭 You don\'t have any contracts yet. Type /new_contract to get started!');
+  }
+
+  let message = '📁 <b>Your Recent Contracts</b>\n\n';
+  
+  contracts.forEach((c, idx) => {
+    const date = new Date(c.created_at).toLocaleDateString('en-GB');
+    const icon = c.status === 'Signed' ? '✅' : '⏳';
+    message += `${idx + 1}. ${icon} <b>${c.employer_name} & ${c.contractor_name}</b>\n   Status: ${c.status} | Date: ${date}\n\n`;
+  });
+
+  message += 'Select a contract below to instantly download the PDF:';
+
+  const buttons = contracts.map((c, idx) => {
+    return [Markup.button.callback(`📥 Download #${idx + 1}`, `get_pdf_${c.id}`)];
+  });
+
+  ctx.reply(message, {
+    parse_mode: 'HTML',
+    ...Markup.inlineKeyboard(buttons)
+  });
+});
+
+bot.action(/^get_pdf_(.+)$/, async (ctx) => {
+  await ctx.answerCbQuery();
+  const contractId = ctx.match[1];
+  
+  const loadingMsg = await ctx.reply('⏳ Generating your PDF...');
+  
+  const { data: contract, error } = await supabase
+    .from('contracts')
+    .select('*')
+    .eq('id', contractId)
+    .single();
+
+  if (error || !contract) {
+    return ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Contract not found.');
+  }
+
+  try {
+    const pdfBuffer = await generateContractPDF(contract);
+    await ctx.replyWithDocument(
+      { source: pdfBuffer, filename: `Contract_${contractId}.pdf` },
+      { caption: `📄 Here is your requested contract!` }
+    );
+    await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
+  } catch (pdfError) {
+    console.error('PDF Error:', pdfError);
+    await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, `⚠️ Failed to generate PDF: ${pdfError.message}`);
+  }
 });
 
 bot.command('settings', async (ctx) => {
@@ -326,6 +511,8 @@ bot.command('settings', async (ctx) => {
 
 <b>Role:</b> ${data.role === 'employer' ? 'Employer/Client' : 'Contractor/Freelancer'}
 <b>Name:</b> ${data.full_name}
+<b>Email:</b> ${data.email || 'N/A'}
+<b>Phone:</b> ${data.phone || 'N/A'}
 <b>Address:</b> ${data.address}
 <b>VAT/Tax ID:</b> ${data.vat_id}
 <b>Country:</b> ${data.country_name}

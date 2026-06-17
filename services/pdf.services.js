@@ -27,8 +27,14 @@ async function generateContractPDF(data) {
       <div class="section-title">Article 1: The Parties</div>
       <div class="content">
         This Agreement is entered into by and between:<br><br>
-        <strong>Client:</strong> ${data.employer_name}, located at ${data.employer_address}, with VAT/Tax ID ${data.employer_vat_id}.<br><br>
-        <strong>Independent Contractor:</strong> ${data.contractor_name}, located at ${data.contractor_address}, with VAT/Tax ID ${data.contractor_vat_id}.
+        <strong>Client:</strong> ${data.employer_name}<br>
+        Address: ${data.employer_address}<br>
+        VAT/Tax ID: ${data.employer_vat_id}<br>
+        Email: ${data.employer_email || 'N/A'} | Phone: ${data.employer_phone || 'N/A'}<br><br>
+        <strong>Independent Contractor:</strong> ${data.contractor_name}<br>
+        Address: ${data.contractor_address}<br>
+        VAT/Tax ID: ${data.contractor_vat_id}<br>
+        Email: ${data.contractor_email || 'N/A'} | Phone: ${data.contractor_phone || 'N/A'}
       </div>
 
       <div class="section-title">Article 2: Scope of Services</div>
