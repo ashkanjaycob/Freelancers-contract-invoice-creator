@@ -1,55 +1,85 @@
 async function generateContractPDF(data) {
+  const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
+
   // HTML Template based on the uploaded Website Design Contract
   const htmlContent = `
     <!DOCTYPE html>
-    <html lang="fa" dir="rtl">
+    <html lang="en" dir="ltr">
     <head>
       <meta charset="UTF-8">
       <style>
-        body { font-family: Tahoma, Arial, sans-serif; padding: 40px; line-height: 1.8; color: #333; font-size: 14px; }
+        body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #333; font-size: 14px; }
         .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-        .title { font-size: 18px; font-weight: bold; }
-        .section-title { font-weight: bold; font-size: 16px; margin-top: 20px; color: #2c3e50; background: #ecf0f1; padding: 5px 10px; border-radius: 4px; }
+        .title { font-size: 22px; font-weight: bold; }
+        .section-title { font-weight: bold; font-size: 16px; margin-top: 25px; margin-bottom: 10px; color: #2c3e50; border-bottom: 1px solid #bdc3c7; padding-bottom: 5px; }
         .content { margin-top: 10px; text-align: justify; }
         .signatures { margin-top: 50px; display: flex; justify-content: space-between; }
-        .signature-box { width: 40%; text-align: center; border-top: 1px dashed #000; padding-top: 10px; }
+        .signature-box { width: 45%; border-top: 1px solid #000; padding-top: 10px; }
+        .signature-box strong { display: block; margin-bottom: 10px; }
       </style>
     </head>
     <body>
       <div class="header">
-        <div class="title">بسمه تعالی</div>
-        <div class="title">قرارداد طراحی و توسعه وب‌سایت</div>
+        <div class="title">Independent Contractor Agreement</div>
+        <div>Effective Date: ${new Date().toLocaleDateString('en-GB')}</div>
       </div>
 
-      <div class="section-title">ماده ۱: طرفین قرارداد</div>
+      <div class="section-title">Article 1: The Parties</div>
       <div class="content">
-        این قرارداد فی‌مابین <strong>${data.employer_name}</strong> به کدملی <strong>${data.employer_national_id}</strong> که از این پس در این قرارداد «کارفرما» نامیده می‌شود از یک طرف، 
-        و <strong>${data.contractor_name}</strong> به کدملی <strong>${data.contractor_national_id}</strong> که از این پس «پیمانکار» نامیده می‌شود، منعقد می‌گردد.
+        This Agreement is entered into by and between:<br><br>
+        <strong>Client:</strong> ${data.employer_name}, located at ${data.employer_address}, with VAT/Tax ID ${data.employer_vat_id}.<br><br>
+        <strong>Independent Contractor:</strong> ${data.contractor_name}, located at ${data.contractor_address}, with VAT/Tax ID ${data.contractor_vat_id}.
       </div>
 
-      <div class="section-title">ماده ۲: مبلغ قرارداد و شرایط پرداخت</div>
+      <div class="section-title">Article 2: Scope of Services</div>
       <div class="content">
-        <strong>الف) مبلغ کل:</strong> مبلغ انجام موضوع این قرارداد در مجموع <strong>${(data.total_amount || 0).toLocaleString()}</strong> ریال/تومان تعیین می‌گردد. <br>
-        <strong>ب) پیش‌پرداخت (ودیعه):</strong> مبلغ <strong>${(data.deposit_amount || 0).toLocaleString()}</strong> ریال/تومان به عنوان پیش‌پرداخت در زمان عقد قرارداد پرداخت گردید. <br>
-        <strong>ج) مبلغ باقیمانده:</strong> مابقی مبلغ به ارزش <strong>${(data.remaining_amount || 0).toLocaleString()}</strong> ریال/تومان پس از تحویل نهایی و تایید کارفرما پرداخت خواهد شد.
+        The Contractor agrees to provide the following services to the Client with the highest professional standards:<br><br>
+        <em>${data.service_description}</em><br><br>
+        (Any additional details or specifications will be attached as an addendum to this Agreement).
       </div>
 
-      <div class="section-title">ماده ۳: تعهدات طرفین و پشتیبانی</div>
+      <div class="section-title">Article 3: Compensation & Payment Terms</div>
       <div class="content">
-        ۱. کلیه اطلاعاتی که توسط کارفرما در اختیار پیمانکار قرار می‌گیرد، محرمانه تلقی می‌گردد.<br>
-        ۲. خدمات پشتیبانی به مدت ۶ ماه از تاریخ تسویه حساب نهایی آغاز می‌شود.<br>
-        ۳. پیمانکار متعهد می‌شود کلیه مشکلات فنی مربوط به وب‌سایت را در طول دوره قرارداد برطرف نماید.
+        <strong>Total Fee:</strong> For the services rendered, the Client agrees to pay the Contractor a total of <strong>${formatCurrency(data.total_amount, data.currency)}</strong>, exclusive of VAT (if applicable).<br>
+        <strong>Upfront Deposit:</strong> A non-refundable deposit of <strong>${formatCurrency(data.deposit_amount, data.currency)}</strong> is required before the commencement of any work.<br>
+        <strong>Remaining Balance (Net 14):</strong> The remaining balance of <strong>${formatCurrency(data.remaining_amount, data.currency)}</strong> shall be paid within 14 days upon delivery of the final invoice. Late payments may be subject to statutory late payment interest.
+      </div>
+
+      <div class="section-title">Article 4: Independent Contractor Status</div>
+      <div class="content">
+        The Parties expressly agree that the Contractor is an independent entity. This Agreement does not create an employer-employee relationship, partnership, or joint venture. The Contractor is solely responsible for paying their own local taxes, social security, and insurance.
+      </div>
+
+      <div class="section-title">Article 5: Intellectual Property</div>
+      <div class="content">
+        Upon full and final payment of all fees outlined in Article 3, all intellectual property rights, copyrights, and ownership of the final deliverables shall be fully and permanently transferred to the Client.
+      </div>
+
+      <div class="section-title">Article 6: Confidentiality & GDPR Compliance</div>
+      <div class="content">
+        The Contractor agrees to keep all proprietary business information of the Client strictly confidential.<br>
+        Both Parties agree to comply fully with the General Data Protection Regulation (GDPR) regarding the processing of any personal data under this Agreement.
+      </div>
+
+      <div class="section-title">Article 7: Termination</div>
+      <div class="content">
+        Either Party may terminate this Agreement at any time by providing a 14-day written notice. In the event of termination, the Client shall compensate the Contractor for all services satisfactorily performed up to the date of termination.
+      </div>
+
+      <div class="section-title">Article 8: Governing Law</div>
+      <div class="content">
+        This Agreement shall be governed by and construed in accordance with the laws of <strong>${data.country_name}</strong>. Any disputes arising from this Agreement shall be subject to the exclusive jurisdiction of its courts.
       </div>
 
       <div class="signatures">
         <div class="signature-box">
-          <strong>محل امضای کارفرما</strong><br>
+          <strong>Client Signature:</strong><br>
           ${data.employer_name}
         </div>
         <div class="signature-box">
-          <strong>محل امضای پیمانکار (مشتری)</strong><br>
+          <strong>Contractor Signature:</strong><br>
           ${data.contractor_name}<br>
-          ${data.signature ? `<img src="${data.signature}" alt="Signature" style="max-height: 80px; margin-top: 10px;" />` : '<span style="color: red;">(در انتظار امضا)</span>'}<br>
+          ${data.signature ? `<img src="${data.signature}" alt="Signature" style="max-height: 80px; margin-top: 10px;" />` : '<span style="color: red;">(Awaiting Signature)</span>'}<br>
           ${data.securityLog ? `<div style="font-size: 10px; color: gray; margin-top: 5px;">IP: ${data.securityLog.ip}<br>Time: ${data.securityLog.timestamp}</div>` : ''}
         </div>
       </div>

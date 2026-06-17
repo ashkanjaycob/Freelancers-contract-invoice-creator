@@ -1,190 +1,288 @@
-const { Telegraf, Scenes, session } = require('telegraf');
+const { Telegraf, Scenes, session, Markup } = require('telegraf');
 const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
 
 // Helpers
-const isValidString = (str) => typeof str === 'string' && str.trim().length >= 3;
-const formatCurrency = (num) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(num));
+const isValidString = (str) => typeof str === 'string' && str.trim().length >= 2;
+const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-// Define the Full Manual Contract Wizard
+// ==========================================
+// 1. SETUP WIZARD (Profile Settings)
+// ==========================================
+const setupWizard = new Scenes.WizardScene(
+  'SETUP_WIZARD',
+  
+  // Step 1: Welcome & Ask Role
+  (ctx) => {
+    ctx.reply(
+      '⚙️ Profile Setup\n\nAre you typically the Employer (Client) or the Contractor (Freelancer) in your contracts?',
+      Markup.inlineKeyboard([
+        [Markup.button.callback('Employer / Client', 'role_employer')],
+        [Markup.button.callback('Contractor / Freelancer', 'role_contractor')]
+      ])
+    );
+    ctx.wizard.state.userData = { telegram_id: ctx.chat.id };
+    return ctx.wizard.next();
+  },
+
+  // Step 2: Save Role -> Ask Name
+  async (ctx) => {
+    if (ctx.callbackQuery) {
+      const role = ctx.callbackQuery.data === 'role_employer' ? 'employer' : 'contractor';
+      ctx.wizard.state.userData.role = role;
+      await ctx.answerCbQuery();
+      ctx.reply('1️⃣ Please enter your Full Name or Company Name:');
+      return ctx.wizard.next();
+    } else {
+      ctx.reply('Please use the buttons to select your role.');
+      return;
+    }
+  },
+
+  // Step 3: Save Name -> Ask Address
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid name. Try again:');
+    ctx.wizard.state.userData.full_name = ctx.message.text.trim();
+    ctx.reply('2️⃣ Please enter your full physical Address:');
+    return ctx.wizard.next();
+  },
+
+  // Step 4: Save Address -> Ask VAT
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid address. Try again:');
+    ctx.wizard.state.userData.address = ctx.message.text.trim();
+    ctx.reply('3️⃣ Please enter your VAT / Tax ID Number (or National ID if N/A):');
+    return ctx.wizard.next();
+  },
+
+  // Step 5: Save VAT -> Ask Country
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
+    ctx.wizard.state.userData.vat_id = ctx.message.text.trim();
+    ctx.reply('4️⃣ What is your Country? (This sets the Governing Law in the contract):');
+    return ctx.wizard.next();
+  },
+
+  // Step 6: Save Country -> Ask Currency
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid country. Try again:');
+    ctx.wizard.state.userData.country_name = ctx.message.text.trim();
+    ctx.reply(
+      '5️⃣ Select your default Currency:',
+      Markup.inlineKeyboard([
+        [Markup.button.callback('🇺🇸 USD ($)', 'curr_USD'), Markup.button.callback('🇪🇺 EUR (€)', 'curr_EUR')],
+        [Markup.button.callback('🇬🇧 GBP (£)', 'curr_GBP')]
+      ])
+    );
+    return ctx.wizard.next();
+  },
+
+  // Step 7: Save Currency -> Ask Job Category
+  async (ctx) => {
+    if (ctx.callbackQuery) {
+      const curr = ctx.callbackQuery.data.replace('curr_', '');
+      ctx.wizard.state.userData.default_currency = curr;
+      await ctx.answerCbQuery();
+      ctx.reply('6️⃣ Enter the general description of services you provide (e.g. "Web Development & Design Services"):');
+      return ctx.wizard.next();
+    } else {
+      ctx.reply('Please use the buttons to select a currency.');
+      return;
+    }
+  },
+
+  // Step 8: Save Job -> Save to DB
+  async (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid description. Try again:');
+    ctx.wizard.state.userData.default_service = ctx.message.text.trim();
+    
+    const loadingMsg = await ctx.reply('⏳ Saving your profile...');
+    
+    const { error } = await supabase
+      .from('users')
+      .upsert([ctx.wizard.state.userData], { onConflict: 'telegram_id' });
+
+    if (error) {
+      console.error('Supabase Setup Error:', error);
+      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Error saving profile. Please try /settings again.');
+    } else {
+      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '✅ Profile saved successfully! You never have to type this again.\n\nSend /new_contract to generate a contract.');
+    }
+    return ctx.scene.leave();
+  }
+);
+
+// ==========================================
+// 2. DYNAMIC CONTRACT WIZARD
+// ==========================================
 const contractWizard = new Scenes.WizardScene(
-  'MANUAL_CONTRACT_WIZARD',
+  'CONTRACT_WIZARD',
   
-  // Step 1: Welcome & Employer Name
-  (ctx) => {
-    ctx.reply('📝 Manual Contract Creator Started.\n\n1️⃣ Please enter the Employer\'s Full Name:');
-    ctx.wizard.state.contractData = {}; // Initialize empty memory
-    return ctx.wizard.next();
-  },
-  
-  // Step 2: Save Employer Name -> Ask Employer National ID
-  (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) {
-      ctx.reply('❌ Invalid name! Please enter at least 3 characters:');
-      return;
+  // Step 1: Load User & Ask Other Party Name
+  async (ctx) => {
+    const loadingMsg = await ctx.reply('⏳ Loading your profile...');
+    const { data: user, error } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
+    
+    if (error || !user) {
+      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '⚠️ You must set up your profile first.');
+      ctx.scene.leave();
+      return ctx.scene.enter('SETUP_WIZARD');
     }
-    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
-    ctx.wizard.state.contractData.employer_name = ctx.message.text.trim();
-    ctx.reply('2️⃣ Enter the Employer\'s National ID:');
+
+    await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
+    
+    ctx.wizard.state.user = user;
+    ctx.wizard.state.contractData = {
+      service_description: user.default_service,
+      currency: user.default_currency,
+      country_name: user.country_name,
+    };
+
+    const targetParty = user.role === 'employer' ? 'Contractor/Freelancer' : 'Employer/Client';
+    ctx.wizard.state.targetParty = targetParty;
+    
+    ctx.reply(`📝 New Contract Started.\n\n1️⃣ Please enter the ${targetParty}'s Full Name:`);
     return ctx.wizard.next();
   },
 
-  // Step 3: Save Employer ID -> Ask Contractor Name
+  // Step 2: Save Other Name -> Ask Other Address
   (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) {
-      ctx.reply('❌ Invalid National ID! Please enter at least 3 digits:');
-      return;
-    }
-    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
-    ctx.wizard.state.contractData.employer_national_id = ctx.message.text.trim();
-    ctx.reply('3️⃣ Enter the Contractor\'s Full Name:');
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid name. Try again:');
+    ctx.wizard.state.contractData.other_name = ctx.message.text.trim();
+    ctx.reply(`2️⃣ Enter the ${ctx.wizard.state.targetParty}'s Full Address:`);
     return ctx.wizard.next();
   },
 
-  // Step 4: Save Contractor Name -> Ask Contractor National ID
+  // Step 3: Save Other Address -> Ask Other VAT
   (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) {
-      ctx.reply('❌ Invalid name! Please enter at least 3 characters:');
-      return;
-    }
-    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
-    ctx.wizard.state.contractData.contractor_name = ctx.message.text.trim();
-    ctx.reply('4️⃣ Enter the Contractor\'s National ID:');
-    return ctx.wizard.next();
-  },
-  
-  // Step 5: Save Contractor ID -> Ask Total Amount
-  (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) {
-      ctx.reply('❌ Invalid National ID! Please enter at least 3 digits:');
-      return;
-    }
-    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
-    ctx.wizard.state.contractData.contractor_national_id = ctx.message.text.trim();
-    ctx.reply('5️⃣ Enter the Total Contract Amount (in numbers):');
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid address. Try again:');
+    ctx.wizard.state.contractData.other_address = ctx.message.text.trim();
+    ctx.reply(`3️⃣ Enter the ${ctx.wizard.state.targetParty}'s VAT / Tax ID Number:`);
     return ctx.wizard.next();
   },
 
-  // Step 6: Save Total Amount -> Ask Deposit Amount
+  // Step 4: Save Other VAT -> Ask Total Amount
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
+    ctx.wizard.state.contractData.other_vat = ctx.message.text.trim();
+    
+    const curr = ctx.wizard.state.user.default_currency;
+    ctx.reply(`4️⃣ Enter the Total Contract Amount (in numbers, ${curr}):`);
+    return ctx.wizard.next();
+  },
+
+  // Step 5: Save Total Amount -> Ask Deposit
   (ctx) => {
     if (!ctx.message || !ctx.message.text) return;
-    const amountStr = ctx.message.text.replace(/,/g, ''); // Remove commas if typed
+    const amountStr = ctx.message.text.replace(/,/g, '');
     const amount = Number(amountStr);
     
-    if (isNaN(amount) || amount <= 0) {
-      ctx.reply('❌ Please enter valid numbers only. Type the Total Amount again:');
-      return;
-    }
+    if (isNaN(amount) || amount <= 0) return ctx.reply('❌ Invalid number. Type the Total Amount again:');
 
-    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
+    const curr = ctx.wizard.state.user.default_currency;
     ctx.wizard.state.contractData.total_amount = amount;
-    
-    ctx.reply(`✅ Total Amount: ${formatCurrency(amount)}\n\n6️⃣ Enter the Deposit Amount paid:`);
+    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n5️⃣ Enter the Deposit Amount paid upfront:`);
     return ctx.wizard.next();
   },
 
-// Step 7: Save Deposit, Calculate Remaining, Save to Supabase, Create PDF, Leave
+  // Step 6: Save Deposit, Insert to DB, Create PDF
   async (ctx) => {
     if (!ctx.message || !ctx.message.text) return;
     const depositStr = ctx.message.text.replace(/,/g, '');
     const depositAmount = Number(depositStr);
     
-    if (isNaN(depositAmount) || depositAmount < 0) {
-      ctx.reply('❌ Please enter valid numbers only. Type the Deposit Amount again:');
-      return;
-    }
+    if (isNaN(depositAmount) || depositAmount < 0) return ctx.reply('❌ Invalid number. Type Deposit again:');
 
-    ctx.wizard.state.contractData = ctx.wizard.state.contractData || {};
     const totalAmount = ctx.wizard.state.contractData.total_amount;
-    
+    const curr = ctx.wizard.state.user.default_currency;
+
     if (depositAmount > totalAmount) {
-      ctx.reply(`❌ Deposit amount (${formatCurrency(depositAmount)}) cannot be greater than the total amount (${formatCurrency(totalAmount)})! Please enter the deposit again:`);
-      return;
+      return ctx.reply(`❌ Deposit (${formatCurrency(depositAmount, curr)}) cannot exceed Total (${formatCurrency(totalAmount, curr)}). Try again:`);
     }
 
     ctx.wizard.state.contractData.deposit_amount = depositAmount;
     ctx.wizard.state.contractData.remaining_amount = totalAmount - depositAmount;
 
     const data = ctx.wizard.state.contractData;
+    const user = ctx.wizard.state.user;
 
-    const loadingMsg = await ctx.reply('⏳ Connecting to database and saving contract...');
+    // Map roles correctly
+    let dbPayload = {
+      total_amount: data.total_amount,
+      deposit_amount: data.deposit_amount,
+      remaining_amount: data.remaining_amount,
+      service_description: data.service_description,
+      currency: data.currency,
+      country_name: data.country_name,
+      status: 'Pending',
+      payment_ref_number: String(ctx.chat.id)
+    };
 
-    // 1. Insert data into Supabase
-    const { data: savedData, error } = await supabase
-      .from('contracts')
-      .insert([{
-        employer_name: data.employer_name,
-        employer_national_id: data.employer_national_id,
-        contractor_name: data.contractor_name,
-        contractor_national_id: data.contractor_national_id,
-        total_amount: data.total_amount,
-        deposit_amount: data.deposit_amount,
-        remaining_amount: data.remaining_amount,
-        status: 'Pending',
-        payment_ref_number: String(ctx.chat.id)
-      }])
-      .select();
+    if (user.role === 'employer') {
+      dbPayload.employer_name = user.full_name;
+      dbPayload.employer_address = user.address;
+      dbPayload.employer_vat_id = user.vat_id;
+      dbPayload.contractor_name = data.other_name;
+      dbPayload.contractor_address = data.other_address;
+      dbPayload.contractor_vat_id = data.other_vat;
+    } else {
+      dbPayload.contractor_name = user.full_name;
+      dbPayload.contractor_address = user.address;
+      dbPayload.contractor_vat_id = user.vat_id;
+      dbPayload.employer_name = data.other_name;
+      dbPayload.employer_address = data.other_address;
+      dbPayload.employer_vat_id = data.other_vat;
+    }
+
+    const loadingMsg = await ctx.reply('⏳ Generating PDF and saving...');
+
+    const { data: savedData, error } = await supabase.from('contracts').insert([dbPayload]).select();
 
     if (error) {
       console.error('Supabase Error:', error);
-      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Error saving to database. Operation cancelled.');
+      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Error saving to database.');
       return ctx.scene.leave();
-    } 
+    }
 
     const contractId = savedData && savedData[0] ? savedData[0].id : null;
-    if (!contractId) {
-      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Contract saved, but failed to retrieve Contract ID!');
-      return ctx.scene.leave();
-    }
-
-    await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '✅ Contract saved to database!\n🖨️ Generating official PDF document...');
-
-    // 2. Generate PDF using our new service
+    
     try {
-      const pdfBuffer = await generateContractPDF(data);
-      
-      // 3. Send the PDF file directly in Telegram
+      const pdfBuffer = await generateContractPDF(dbPayload);
       await ctx.replyWithDocument(
-        { 
-          source: pdfBuffer, 
-          filename: `Contract_${data.employer_national_id || 'manual'}.pdf` 
-        },
-        { 
-          caption: `📄 Your contract draft is ready!\n\nEmployer: ${data.employer_name}\nContractor: ${data.contractor_name}\nTotal Amount: ${formatCurrency(data.total_amount)}\nDeposit Amount: ${formatCurrency(data.deposit_amount)}\nRemaining Amount: ${formatCurrency(data.remaining_amount)}` 
-        }
+        { source: pdfBuffer, filename: `Contract_${dbPayload.employer_name.replace(/\s+/g, '_')}.pdf` },
+        { caption: `📄 Your contract draft is ready!\n\nEmployer: ${dbPayload.employer_name}\nContractor: ${dbPayload.contractor_name}\nTotal Amount: ${formatCurrency(data.total_amount, curr)}\nRemaining Amount: ${formatCurrency(data.remaining_amount, curr)}` }
       );
-      // Delete the loading message
       await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
     } catch (pdfError) {
-      console.error('PDF Generation/Sending Error:', pdfError);
-      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, `⚠️ Database saved but an error occurred while generating PDF:\n${pdfError.message}`);
+      console.error('PDF Error:', pdfError);
+      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, `⚠️ Database saved but PDF failed: ${pdfError.message}`);
     }
 
-    // لینک مینیاپلیکیشن (Next.js) همراه با آیدی قرارداد
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
     const magicLink = `${frontendUrl}/?id=${contractId}`; 
 
     await ctx.reply(
       `✅ Contract creation completed!\n\n` +
-      `🔗 <a href="${magicLink}"><b>Open Contract Signature Page</b></a>\n\n` +
-      `Forward this text or the link above to the client.\n` +
+      `🔗 <a href="${magicLink}"><b>Open Signature Page</b></a>\n\n` +
+      `Forward this link to the other party to sign.\n` +
       `Raw link:\n<code>${magicLink}</code>`,
       { parse_mode: 'HTML' }
     );
 
-    // Exit the wizard
     return ctx.scene.leave(); 
   }
 );
 
-// Initialize Bot and apply middlewares
+// ==========================================
+// 3. INITIALIZATION & GLOBAL HANDLERS
+// ==========================================
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
-const stage = new Scenes.Stage([contractWizard]);
+const stage = new Scenes.Stage([setupWizard, contractWizard]);
 
 bot.use(session()); 
 
@@ -193,14 +291,8 @@ bot.use(async (ctx, next) => {
   if (ctx.message && ctx.message.text) {
     const text = ctx.message.text.trim();
     if (text === '/cancel') {
-      await ctx.reply('❌ Operation cancelled. Send /new_contract to start over.');
+      await ctx.reply('❌ Operation cancelled.');
       if (ctx.scene) ctx.scene.leave();
-      return;
-    }
-    if (text === '/restart') {
-      await ctx.reply('🔄 Restarting operation...');
-      if (ctx.scene) ctx.scene.leave();
-      if (ctx.scene) ctx.scene.enter('MANUAL_CONTRACT_WIZARD');
       return;
     }
   }
@@ -209,22 +301,37 @@ bot.use(async (ctx, next) => {
 
 bot.use(stage.middleware());
 
-// Set bot commands menu
 bot.telegram.setMyCommands([
   { command: 'start', description: 'Start the bot' },
   { command: 'new_contract', description: 'Create a new contract' },
-  { command: 'cancel', description: 'Cancel current operation' },
-  { command: 'restart', description: 'Restart the form' }
+  { command: 'settings', description: 'Edit your profile & settings' },
+  { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
 
-// Trigger the wizard
-bot.command('new_contract', (ctx) => {
-  ctx.scene.enter('MANUAL_CONTRACT_WIZARD');
+bot.command('settings', (ctx) => {
+  if (ctx.scene) ctx.scene.leave();
+  ctx.scene.enter('SETUP_WIZARD');
 });
 
-bot.start((ctx) => {
+bot.command('new_contract', (ctx) => {
   if (ctx.scene) ctx.scene.leave();
-  ctx.reply('Welcome! Send /new_contract to start the step-by-step contract builder.');
+  ctx.scene.enter('CONTRACT_WIZARD');
+});
+
+bot.start(async (ctx) => {
+  if (ctx.scene) ctx.scene.leave();
+  const { data } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
+  if (data) {
+    ctx.reply(`Welcome back, ${data.full_name}!\n\nSend /new_contract to create a contract, or /settings to update your profile.`);
+  } else {
+    ctx.reply('Welcome to the Fast-E-Contract Bot! Let\'s set up your profile first.');
+    ctx.scene.enter('SETUP_WIZARD');
+  }
+});
+
+// Fallback for non-scene messages
+bot.on('text', (ctx) => {
+  ctx.reply('To begin, please select a command:\n\n👉 /new_contract\n👉 /settings');
 });
 
 module.exports = bot;
