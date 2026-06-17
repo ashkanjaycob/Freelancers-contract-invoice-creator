@@ -143,7 +143,7 @@ const contractWizard = new Scenes.WizardScene(
       country_name: user.country_name,
     };
 
-    const targetParty = user.role === 'employer' ? 'Contractor/Freelancer' : 'Employer/Client';
+    const targetParty = user.role === 'employer' ? 'Contractor' : 'Client';
     ctx.wizard.state.targetParty = targetParty;
     
     ctx.reply(`📝 New Contract Started.\n\n1️⃣ Please enter the ${targetParty}'s Full Name:`);
