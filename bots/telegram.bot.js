@@ -308,7 +308,41 @@ bot.telegram.setMyCommands([
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
 
-bot.command('settings', (ctx) => {
+bot.command('settings', async (ctx) => {
+  if (ctx.scene) ctx.scene.leave();
+  
+  const loadingMsg = await ctx.reply('⏳ Loading your profile...');
+  const { data, error } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
+  
+  await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
+
+  if (error || !data) {
+    return ctx.scene.enter('SETUP_WIZARD');
+  }
+
+  const profileText = `
+👤 <b>Your Current Profile</b>
+
+<b>Role:</b> ${data.role === 'employer' ? 'Employer/Client' : 'Contractor/Freelancer'}
+<b>Name:</b> ${data.full_name}
+<b>Address:</b> ${data.address}
+<b>VAT/Tax ID:</b> ${data.vat_id}
+<b>Country:</b> ${data.country_name}
+<b>Currency:</b> ${data.default_currency}
+<b>Service Description:</b> ${data.default_service}
+
+Would you like to edit this?`;
+
+  ctx.reply(profileText, {
+    parse_mode: 'HTML',
+    ...Markup.inlineKeyboard([
+      [Markup.button.callback('✏️ Edit Profile', 'edit_profile')]
+    ])
+  });
+});
+
+bot.action('edit_profile', async (ctx) => {
+  await ctx.answerCbQuery();
   if (ctx.scene) ctx.scene.leave();
   ctx.scene.enter('SETUP_WIZARD');
 });
