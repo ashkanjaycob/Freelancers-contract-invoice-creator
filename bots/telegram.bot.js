@@ -60,20 +60,36 @@ const setupWizard = new Scenes.WizardScene(
     return ctx.wizard.next();
   },
 
-  // Step 5: Save VAT -> Ask Country
+  // Step 5: Save VAT -> Ask Email
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
     ctx.wizard.state.userData.vat_id = ctx.message.text.trim();
-    ctx.reply('4️⃣ What is your Country? (This sets the Governing Law in the contract):');
+    ctx.reply('4️⃣ Please enter your Email Address:');
     return ctx.wizard.next();
   },
 
-  // Step 6: Save Country -> Ask Currency
+  // Step 6: Save Email -> Ask Phone
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid email. Try again:');
+    ctx.wizard.state.userData.email = ctx.message.text.trim();
+    ctx.reply('5️⃣ Please enter your Phone Number (with country code):');
+    return ctx.wizard.next();
+  },
+
+  // Step 7: Save Phone -> Ask Country
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid phone number. Try again:');
+    ctx.wizard.state.userData.phone = ctx.message.text.trim();
+    ctx.reply('6️⃣ What is your Country? (This sets the Governing Law in the contract):');
+    return ctx.wizard.next();
+  },
+
+  // Step 8: Save Country -> Ask Currency
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid country. Try again:');
     ctx.wizard.state.userData.country_name = ctx.message.text.trim();
     ctx.reply(
-      '5️⃣ Select your default Currency:',
+      '7️⃣ Select your default Currency:',
       Markup.inlineKeyboard([
         [Markup.button.callback('🇺🇸 USD ($)', 'curr_USD'), Markup.button.callback('🇪🇺 EUR (€)', 'curr_EUR')],
         [Markup.button.callback('🇬🇧 GBP (£)', 'curr_GBP')]
@@ -82,13 +98,13 @@ const setupWizard = new Scenes.WizardScene(
     return ctx.wizard.next();
   },
 
-  // Step 7: Save Currency -> Ask Job Category
+  // Step 9: Save Currency -> Ask Job Category
   async (ctx) => {
     if (ctx.callbackQuery) {
       const curr = ctx.callbackQuery.data.replace('curr_', '');
       ctx.wizard.state.userData.default_currency = curr;
       await ctx.answerCbQuery();
-      ctx.reply('6️⃣ Enter the general description of services you provide (e.g. "Web Development & Design Services"):');
+      ctx.reply('8️⃣ Enter the general description of services you provide (e.g. "Web Development & Design Services"):');
       return ctx.wizard.next();
     } else {
       ctx.reply('Please use the buttons to select a currency.');
@@ -96,7 +112,7 @@ const setupWizard = new Scenes.WizardScene(
     }
   },
 
-  // Step 8: Save Job -> Save to DB
+  // Step 10: Save Job -> Save to DB
   async (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid description. Try again:');
     ctx.wizard.state.userData.default_service = ctx.message.text.trim();
@@ -166,17 +182,33 @@ const contractWizard = new Scenes.WizardScene(
     return ctx.wizard.next();
   },
 
-  // Step 4: Save Other VAT -> Ask Total Amount
+  // Step 4: Save Other VAT -> Ask Other Email
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
     ctx.wizard.state.contractData.other_vat = ctx.message.text.trim();
-    
-    const curr = ctx.wizard.state.user.default_currency;
-    ctx.reply(`4️⃣ Enter the Total Contract Amount (in numbers, ${curr}):`);
+    ctx.reply(`4️⃣ Enter the ${ctx.wizard.state.targetParty}'s Email Address:`);
     return ctx.wizard.next();
   },
 
-  // Step 5: Save Total Amount -> Ask Deposit
+  // Step 5: Save Other Email -> Ask Other Phone
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid email. Try again:');
+    ctx.wizard.state.contractData.other_email = ctx.message.text.trim();
+    ctx.reply(`5️⃣ Enter the ${ctx.wizard.state.targetParty}'s Phone Number (with country code):`);
+    return ctx.wizard.next();
+  },
+
+  // Step 6: Save Other Phone -> Ask Total Amount
+  (ctx) => {
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid phone number. Try again:');
+    ctx.wizard.state.contractData.other_phone = ctx.message.text.trim();
+    
+    const curr = ctx.wizard.state.user.default_currency;
+    ctx.reply(`6️⃣ Enter the Total Contract Amount (in numbers, ${curr}):`);
+    return ctx.wizard.next();
+  },
+
+  // Step 7: Save Total Amount -> Ask Deposit
   (ctx) => {
     if (!ctx.message || !ctx.message.text) return;
     const amountStr = ctx.message.text.replace(/,/g, '');
@@ -186,11 +218,11 @@ const contractWizard = new Scenes.WizardScene(
 
     const curr = ctx.wizard.state.user.default_currency;
     ctx.wizard.state.contractData.total_amount = amount;
-    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n5️⃣ Enter the Deposit Amount paid upfront:`);
+    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n7️⃣ Enter the Deposit Amount paid upfront:`);
     return ctx.wizard.next();
   },
 
-  // Step 6: Save Deposit, Insert to DB, Create PDF
+  // Step 8: Save Deposit, Insert to DB, Create PDF
   async (ctx) => {
     if (!ctx.message || !ctx.message.text) return;
     const depositStr = ctx.message.text.replace(/,/g, '');
@@ -227,16 +259,26 @@ const contractWizard = new Scenes.WizardScene(
       dbPayload.employer_name = user.full_name;
       dbPayload.employer_address = user.address;
       dbPayload.employer_vat_id = user.vat_id;
+      dbPayload.employer_email = user.email;
+      dbPayload.employer_phone = user.phone;
+      
       dbPayload.contractor_name = data.other_name;
       dbPayload.contractor_address = data.other_address;
       dbPayload.contractor_vat_id = data.other_vat;
+      dbPayload.contractor_email = data.other_email;
+      dbPayload.contractor_phone = data.other_phone;
     } else {
       dbPayload.contractor_name = user.full_name;
       dbPayload.contractor_address = user.address;
       dbPayload.contractor_vat_id = user.vat_id;
+      dbPayload.contractor_email = user.email;
+      dbPayload.contractor_phone = user.phone;
+      
       dbPayload.employer_name = data.other_name;
       dbPayload.employer_address = data.other_address;
       dbPayload.employer_vat_id = data.other_vat;
+      dbPayload.employer_email = data.other_email;
+      dbPayload.employer_phone = data.other_phone;
     }
 
     const loadingMsg = await ctx.reply('⏳ Generating PDF and saving...');
@@ -326,6 +368,8 @@ bot.command('settings', async (ctx) => {
 
 <b>Role:</b> ${data.role === 'employer' ? 'Employer/Client' : 'Contractor/Freelancer'}
 <b>Name:</b> ${data.full_name}
+<b>Email:</b> ${data.email || 'N/A'}
+<b>Phone:</b> ${data.phone || 'N/A'}
 <b>Address:</b> ${data.address}
 <b>VAT/Tax ID:</b> ${data.vat_id}
 <b>Country:</b> ${data.country_name}
