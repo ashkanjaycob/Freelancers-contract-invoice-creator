@@ -430,6 +430,7 @@ bot.command('my_contracts', async (ctx) => {
     .from('contracts')
     .select('id, employer_name, contractor_name, status, created_at')
     .eq('payment_ref_number', String(ctx.chat.id))
+    .eq('status', 'Signed')
     .order('created_at', { ascending: false })
     .limit(10);
 
