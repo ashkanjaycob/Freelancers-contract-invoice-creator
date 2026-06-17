@@ -288,13 +288,8 @@ bot.use(session());
 
 // Global middleware for commands before passing to scenes
 bot.use(async (ctx, next) => {
-  if (ctx.message && ctx.message.text) {
-    const text = ctx.message.text.trim();
-    if (text === '/cancel') {
-      await ctx.reply('❌ Operation cancelled.');
-      if (ctx.scene) ctx.scene.leave();
-      return;
-    }
+  if (ctx.message && ctx.message.text && ctx.message.text.startsWith('/')) {
+    if (ctx.scene) ctx.scene.leave();
   }
   return next();
 });
@@ -307,6 +302,10 @@ bot.telegram.setMyCommands([
   { command: 'settings', description: 'Edit your profile & settings' },
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
+
+bot.command('cancel', (ctx) => {
+  ctx.reply('❌ Operation cancelled.');
+});
 
 bot.command('settings', async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
