@@ -368,6 +368,7 @@ const contractWizard = new Scenes.WizardScene(
 
     const loadingMsg = await ctx.reply('⏳ Generating PDF and saving...');
 
+    dbPayload.applied_template = user.custom_template || null;
     const { data: savedData, error } = await supabase.from('contracts').insert([dbPayload]).select();
 
     if (error) {
@@ -379,7 +380,7 @@ const contractWizard = new Scenes.WizardScene(
     const contractId = savedData && savedData[0] ? savedData[0].id : null;
     
     try {
-      const pdfBuffer = await generateContractPDF({ ...dbPayload, custom_template: user.custom_template });
+      const pdfBuffer = await generateContractPDF(dbPayload);
       await ctx.replyWithDocument(
         { source: pdfBuffer, filename: `Contract_${dbPayload.employer_name.replace(/\s+/g, '_')}.pdf` },
         { caption: `📄 Your contract draft is ready!\n\nEmployer: ${dbPayload.employer_name}\nContractor: ${dbPayload.contractor_name}\nTotal Amount: ${formatCurrency(data.total_amount, curr)}\nRemaining Amount: ${formatCurrency(data.remaining_amount, curr)}` }
