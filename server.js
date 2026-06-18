@@ -100,6 +100,17 @@ app.post('/api/sign-contract', async (req, res) => {
       throw new Error('قرارداد یافت نشد');
     }
 
+    // ۱.۵. Fetch creator's custom template if it exists
+    const { data: creatorData } = await supabase
+      .from('users')
+      .select('custom_template')
+      .eq('telegram_id', contractData.payment_ref_number)
+      .single();
+
+    if (creatorData && creatorData.custom_template) {
+      contractData.custom_template = creatorData.custom_template;
+    }
+
     // ۲. Determine which signature is missing and save to DB
     const updatePayload = { 
       status: 'Signed',
@@ -150,7 +161,27 @@ app.post('/api/sign-contract', async (req, res) => {
       console.warn("⚠️ آیدی عددی تلگرام فروشنده تنظیم نشده است. لطفاً SELLER_CHAT_ID را در فایل .env تعریف کنید یا چرخه را از ابتدا شروع کنید.");
     }
 
-    // ۵. پاسخ موفقیت به مرورگر مشتری (Next.js)
+    // ۵. Trigger n8n webhook if configured
+    if (process.env.N8N_WEBHOOK_SIGNED) {
+      try {
+        await fetch(process.env.N8N_WEBHOOK_SIGNED, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: 'contract_signed',
+            contractId: contractId,
+            employer: { name: contractData.employer_name, email: contractData.employer_email, phone: contractData.employer_phone },
+            contractor: { name: contractData.contractor_name, email: contractData.contractor_email, phone: contractData.contractor_phone },
+            amount: contractData.total_amount,
+            pdfBase64: finalPdfBuffer.toString('base64')
+          })
+        });
+      } catch (err) {
+        console.error('Failed to trigger n8n webhook:', err);
+      }
+    }
+
+    // ۶. پاسخ موفقیت به مرورگر مشتری (Next.js)
     res.status(200).json({ message: 'قرارداد با موفقیت امضا شد' });
 
   } catch (error) {

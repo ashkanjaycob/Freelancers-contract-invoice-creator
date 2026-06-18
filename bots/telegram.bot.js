@@ -183,6 +183,55 @@ const setupWizard = new Scenes.WizardScene(
 );
 
 // ==========================================
+// 1.5 DYNAMIC TEMPLATE WIZARD
+// ==========================================
+const templateWizard = new Scenes.WizardScene(
+  'TEMPLATE_WIZARD',
+  (ctx) => {
+    ctx.reply(
+      '📝 <b>Custom Contract Template</b>\n\n' +
+      'Paste your custom contract text below. Use these exact placeholders where you want data injected:\n' +
+      '<code>[Employer]</code> - Client/Employer Name\n' +
+      '<code>[Contractor]</code> - Your/Freelancer Name\n' +
+      '<code>[Amount]</code> - Total Contract Amount\n' +
+      '<code>[Service]</code> - Service Description\n' +
+      '<code>[Date]</code> - Current Date\n\n' +
+      '<i>Type <b>RESET</b> to clear your custom template and use the default one.</i>',
+      { parse_mode: 'HTML' }
+    );
+    return ctx.wizard.next();
+  },
+  async (ctx) => {
+    if (!ctx.message || !ctx.message.text) return;
+    
+    const input = ctx.message.text.trim();
+    const loadingMsg = await ctx.reply('⏳ Saving template...');
+    
+    let updatePayload = { custom_template: input };
+    let successMsg = '✅ Custom template saved successfully!';
+    
+    if (input.toUpperCase() === 'RESET') {
+      updatePayload = { custom_template: null };
+      successMsg = '✅ Custom template cleared. Using default template.';
+    }
+
+    const { error } = await supabase
+      .from('users')
+      .update(updatePayload)
+      .eq('telegram_id', ctx.chat.id);
+
+    if (error) {
+      console.error('Template Error:', error);
+      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Error saving template.');
+    } else {
+      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, successMsg);
+    }
+    
+    return ctx.scene.leave();
+  }
+);
+
+// ==========================================
 // 2. DYNAMIC CONTRACT WIZARD
 // ==========================================
 const contractWizard = new Scenes.WizardScene(
@@ -379,7 +428,7 @@ const contractWizard = new Scenes.WizardScene(
     const contractId = savedData && savedData[0] ? savedData[0].id : null;
     
     try {
-      const pdfBuffer = await generateContractPDF(dbPayload);
+      const pdfBuffer = await generateContractPDF({ ...dbPayload, custom_template: user.custom_template });
       await ctx.replyWithDocument(
         { source: pdfBuffer, filename: `Contract_${dbPayload.employer_name.replace(/\s+/g, '_')}.pdf` },
         { caption: `📄 Your contract draft is ready!\n\nEmployer: ${dbPayload.employer_name}\nContractor: ${dbPayload.contractor_name}\nTotal Amount: ${formatCurrency(data.total_amount, curr)}\nRemaining Amount: ${formatCurrency(data.remaining_amount, curr)}` }
@@ -401,6 +450,26 @@ const contractWizard = new Scenes.WizardScene(
       { parse_mode: 'HTML' }
     );
 
+    // Trigger n8n webhook if configured
+    if (process.env.N8N_WEBHOOK_CREATED) {
+      try {
+        await fetch(process.env.N8N_WEBHOOK_CREATED, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: 'contract_created',
+            contractId: contractId,
+            magicLink: magicLink,
+            employer: { name: dbPayload.employer_name, email: dbPayload.employer_email, phone: dbPayload.employer_phone },
+            contractor: { name: dbPayload.contractor_name, email: dbPayload.contractor_email, phone: dbPayload.contractor_phone },
+            amount: dbPayload.total_amount
+          })
+        });
+      } catch (err) {
+        console.error('Failed to trigger n8n webhook:', err);
+      }
+    }
+
     return ctx.scene.leave(); 
   }
 );
@@ -409,7 +478,7 @@ const contractWizard = new Scenes.WizardScene(
 // 3. INITIALIZATION & GLOBAL HANDLERS
 // ==========================================
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
-const stage = new Scenes.Stage([setupWizard, contractWizard]);
+const stage = new Scenes.Stage([setupWizard, templateWizard, contractWizard]);
 
 bot.use(session()); 
 
@@ -429,9 +498,12 @@ bot.telegram.setMyCommands([
   { command: 'start', description: 'Start the bot' },
   { command: 'new_contract', description: 'Create a new contract' },
   { command: 'my_contracts', description: 'View your contract history' },
+  { command: 'custom_template', description: 'Set custom contract text' },
   { command: 'settings', description: 'Edit your profile & settings' },
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
+
+bot.command('custom_template', (ctx) => ctx.scene.enter('TEMPLATE_WIZARD'));
 
 bot.command('cancel', (ctx) => {
   ctx.reply('❌ Operation cancelled.');

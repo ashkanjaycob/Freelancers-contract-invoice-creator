@@ -1,29 +1,19 @@
 async function generateContractPDF(data) {
   const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
 
-  // HTML Template based on the uploaded Website Design Contract
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="en" dir="ltr">
-    <head>
-      <meta charset="UTF-8">
-      <style>
-        body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #333; font-size: 14px; }
-        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-        .title { font-size: 22px; font-weight: bold; }
-        .section-title { font-weight: bold; font-size: 16px; margin-top: 25px; margin-bottom: 10px; color: #2c3e50; border-bottom: 1px solid #bdc3c7; padding-bottom: 5px; }
-        .content { margin-top: 10px; text-align: justify; }
-        .signatures { margin-top: 50px; display: flex; justify-content: space-between; }
-        .signature-box { width: 45%; border-top: 1px solid #000; padding-top: 10px; }
-        .signature-box strong { display: block; margin-bottom: 10px; }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <div class="title">Independent Contractor Agreement</div>
-        <div>Effective Date: ${new Date().toLocaleDateString('en-GB')}</div>
-      </div>
+  let contractBody = '';
 
+  if (data.custom_template) {
+    const parsedText = data.custom_template
+      .replace(/\[Employer\]/gi, data.employer_name)
+      .replace(/\[Contractor\]/gi, data.contractor_name)
+      .replace(/\[Amount\]/gi, formatCurrency(data.total_amount, data.currency))
+      .replace(/\[Service\]/gi, data.service_description)
+      .replace(/\[Date\]/gi, new Date().toLocaleDateString('en-GB'));
+      
+    contractBody = `<div style="white-space: pre-wrap; font-size: 14px;">${parsedText}</div>`;
+  } else {
+    contractBody = `
       <div class="section-title">Article 1: The Parties</div>
       <div class="content">
         This Agreement is entered into by and between:<br><br>
@@ -76,6 +66,33 @@ async function generateContractPDF(data) {
       <div class="content">
         This Agreement shall be governed by and construed in accordance with the laws of <strong>${data.country_name}</strong>. Any disputes arising from this Agreement shall be subject to the exclusive jurisdiction of its courts.
       </div>
+    `;
+  }
+
+  // HTML Template based on the uploaded Website Design Contract
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="en" dir="ltr">
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        body { font-family: Arial, sans-serif; padding: 40px; line-height: 1.6; color: #333; font-size: 14px; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+        .title { font-size: 22px; font-weight: bold; }
+        .section-title { font-weight: bold; font-size: 16px; margin-top: 25px; margin-bottom: 10px; color: #2c3e50; border-bottom: 1px solid #bdc3c7; padding-bottom: 5px; }
+        .content { margin-top: 10px; text-align: justify; }
+        .signatures { margin-top: 50px; display: flex; justify-content: space-between; }
+        .signature-box { width: 45%; border-top: 1px solid #000; padding-top: 10px; }
+        .signature-box strong { display: block; margin-bottom: 10px; }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div class="title">Independent Contractor Agreement</div>
+        <div>Effective Date: ${new Date().toLocaleDateString('en-GB')}</div>
+      </div>
+
+      ${contractBody}
 
       <div class="signatures">
         <div class="signature-box">
