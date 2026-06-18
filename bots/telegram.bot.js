@@ -468,7 +468,9 @@ bot.command('custom_template', (ctx) => {
       parse_mode: 'HTML',
       reply_markup: {
         inline_keyboard: [[
-          { text: '✏️ Open Visual Editor', web_app: { url: webAppUrl } }
+          webAppUrl.startsWith('https://') 
+            ? { text: '✏️ Open Visual Editor', web_app: { url: webAppUrl } }
+            : { text: '✏️ Open Visual Editor (Local)', url: webAppUrl }
         ]]
       }
     }
