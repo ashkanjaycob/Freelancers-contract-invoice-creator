@@ -1,6 +1,98 @@
 async function generateContractPDF(data) {
   const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
 
+  let contractBody = '';
+
+  const templateToUse = data.applied_template || data.custom_template;
+
+  if (templateToUse) {
+    const normalizedTemplate = templateToUse.replace(/&nbsp;/gi, ' ');
+    const parsedText = normalizedTemplate
+      .replace(/\[Date\]/gi, new Date().toLocaleDateString('en-GB'))
+      .replace(/\[Employer Name\]/gi, data.employer_name || '')
+      .replace(/\[Employer Address\]/gi, data.employer_address || '')
+      .replace(/\[Employer VAT\]/gi, data.employer_vat_id || '')
+      .replace(/\[Employer Email\]/gi, data.employer_email || 'N/A')
+      .replace(/\[Employer Phone\]/gi, data.employer_phone || 'N/A')
+      .replace(/\[Contractor Name\]/gi, data.contractor_name || '')
+      .replace(/\[Contractor Address\]/gi, data.contractor_address || '')
+      .replace(/\[Contractor VAT\]/gi, data.contractor_vat_id || '')
+      .replace(/\[Contractor Email\]/gi, data.contractor_email || 'N/A')
+      .replace(/\[Contractor Phone\]/gi, data.contractor_phone || 'N/A')
+      .replace(/\[Service Description\]/gi, data.service_description || '')
+      .replace(/\[Total Amount\]/gi, formatCurrency(data.total_amount, data.currency))
+      .replace(/\[Deposit Amount\]/gi, formatCurrency(data.deposit_amount, data.currency))
+      .replace(/\[Remaining Amount\]/gi, formatCurrency(data.remaining_amount, data.currency))
+      .replace(/\[Country\]/gi, data.country_name || '');
+      
+    contractBody = `<div class="custom-template-content" style="font-size: 14px;">${parsedText}</div>`;
+  } else {
+    const defaultTemplate = `
+<h2 class="ql-align-center">Independent Contractor Agreement</h2>
+<p class="ql-align-center">Effective Date: [Date]</p>
+<hr>
+<h3>Article 1: The Parties</h3>
+<p>This Agreement is entered into by and between:</p>
+<p><br></p>
+<p><strong>Client:</strong> [Employer Name]</p>
+<p>Address: [Employer Address]</p>
+<p>VAT/Tax ID: [Employer VAT]</p>
+<p>Email: [Employer Email] | Phone: [Employer Phone]</p>
+<p><br></p>
+<p><strong>Independent Contractor:</strong> [Contractor Name]</p>
+<p>Address: [Contractor Address]</p>
+<p>VAT/Tax ID: [Contractor VAT]</p>
+<p>Email: [Contractor Email] | Phone: [Contractor Phone]</p>
+<p><br></p>
+<h3>Article 2: Scope of Services</h3>
+<p>The Contractor agrees to provide the following services to the Client with the highest professional standards:</p>
+<p><br></p>
+<p><em>[Service Description]</em></p>
+<p><br></p>
+<p>(Any additional details or specifications will be attached as an addendum to this Agreement).</p>
+<p><br></p>
+<h3>Article 3: Compensation &amp; Payment Terms</h3>
+<p><strong>Total Fee:</strong> For the services rendered, the Client agrees to pay the Contractor a total of <strong>[Total Amount]</strong>, exclusive of VAT (if applicable).</p>
+<p><strong>Upfront Deposit:</strong> A non-refundable deposit of <strong>[Deposit Amount]</strong> is required before the commencement of any work.</p>
+<p><strong>Remaining Balance (Net 14):</strong> The remaining balance of <strong>[Remaining Amount]</strong> shall be paid within 14 days upon delivery of the final invoice. Late payments may be subject to statutory late payment interest.</p>
+<p><br></p>
+<h3>Article 4: Independent Contractor Status</h3>
+<p>The Parties expressly agree that the Contractor is an independent entity. This Agreement does not create an employer-employee relationship, partnership, or joint venture. The Contractor is solely responsible for paying their own local taxes, social security, and insurance.</p>
+<p><br></p>
+<h3>Article 5: Intellectual Property</h3>
+<p>Upon full and final payment of all fees outlined in Article 3, all intellectual property rights, copyrights, and ownership of the final deliverables shall be fully and permanently transferred to the Client.</p>
+<p><br></p>
+<h3>Article 6: Confidentiality &amp; GDPR Compliance</h3>
+<p>The Contractor agrees to keep all proprietary business information of the Client strictly confidential. Both Parties agree to comply fully with the General Data Protection Regulation (GDPR) regarding the processing of any personal data under this Agreement.</p>
+<p><br></p>
+<h3>Article 7: Termination</h3>
+<p>Either Party may terminate this Agreement at any time by providing a 14-day written notice. In the event of termination, the Client shall compensate the Contractor for all services satisfactorily performed up to the date of termination.</p>
+<p><br></p>
+<h3>Article 8: Governing Law</h3>
+<p>This Agreement shall be governed by and construed in accordance with the laws of <strong>[Country]</strong>. Any disputes arising from this Agreement shall be subject to the exclusive jurisdiction of its courts.</p>
+`;
+
+    const parsedText = defaultTemplate
+      .replace(/\[Date\]/gi, new Date().toLocaleDateString('en-GB'))
+      .replace(/\[Employer Name\]/gi, data.employer_name || '')
+      .replace(/\[Employer Address\]/gi, data.employer_address || '')
+      .replace(/\[Employer VAT\]/gi, data.employer_vat_id || '')
+      .replace(/\[Employer Email\]/gi, data.employer_email || 'N/A')
+      .replace(/\[Employer Phone\]/gi, data.employer_phone || 'N/A')
+      .replace(/\[Contractor Name\]/gi, data.contractor_name || '')
+      .replace(/\[Contractor Address\]/gi, data.contractor_address || '')
+      .replace(/\[Contractor VAT\]/gi, data.contractor_vat_id || '')
+      .replace(/\[Contractor Email\]/gi, data.contractor_email || 'N/A')
+      .replace(/\[Contractor Phone\]/gi, data.contractor_phone || 'N/A')
+      .replace(/\[Service Description\]/gi, data.service_description || '')
+      .replace(/\[Total Amount\]/gi, formatCurrency(data.total_amount, data.currency))
+      .replace(/\[Deposit Amount\]/gi, formatCurrency(data.deposit_amount, data.currency))
+      .replace(/\[Remaining Amount\]/gi, formatCurrency(data.remaining_amount, data.currency))
+      .replace(/\[Country\]/gi, data.country_name || '');
+
+    contractBody = `<div class="custom-template-content" style="font-size: 14px;">${parsedText}</div>`;
+  }
+
   // HTML Template based on the uploaded Website Design Contract
   const htmlContent = `
     <!DOCTYPE html>
@@ -24,58 +116,7 @@ async function generateContractPDF(data) {
         <div>Effective Date: ${new Date().toLocaleDateString('en-GB')}</div>
       </div>
 
-      <div class="section-title">Article 1: The Parties</div>
-      <div class="content">
-        This Agreement is entered into by and between:<br><br>
-        <strong>Client:</strong> ${data.employer_name}<br>
-        Address: ${data.employer_address}<br>
-        VAT/Tax ID: ${data.employer_vat_id}<br>
-        Email: ${data.employer_email || 'N/A'} | Phone: ${data.employer_phone || 'N/A'}<br><br>
-        <strong>Independent Contractor:</strong> ${data.contractor_name}<br>
-        Address: ${data.contractor_address}<br>
-        VAT/Tax ID: ${data.contractor_vat_id}<br>
-        Email: ${data.contractor_email || 'N/A'} | Phone: ${data.contractor_phone || 'N/A'}
-      </div>
-
-      <div class="section-title">Article 2: Scope of Services</div>
-      <div class="content">
-        The Contractor agrees to provide the following services to the Client with the highest professional standards:<br><br>
-        <em>${data.service_description}</em><br><br>
-        (Any additional details or specifications will be attached as an addendum to this Agreement).
-      </div>
-
-      <div class="section-title">Article 3: Compensation & Payment Terms</div>
-      <div class="content">
-        <strong>Total Fee:</strong> For the services rendered, the Client agrees to pay the Contractor a total of <strong>${formatCurrency(data.total_amount, data.currency)}</strong>, exclusive of VAT (if applicable).<br>
-        <strong>Upfront Deposit:</strong> A non-refundable deposit of <strong>${formatCurrency(data.deposit_amount, data.currency)}</strong> is required before the commencement of any work.<br>
-        <strong>Remaining Balance (Net 14):</strong> The remaining balance of <strong>${formatCurrency(data.remaining_amount, data.currency)}</strong> shall be paid within 14 days upon delivery of the final invoice. Late payments may be subject to statutory late payment interest.
-      </div>
-
-      <div class="section-title">Article 4: Independent Contractor Status</div>
-      <div class="content">
-        The Parties expressly agree that the Contractor is an independent entity. This Agreement does not create an employer-employee relationship, partnership, or joint venture. The Contractor is solely responsible for paying their own local taxes, social security, and insurance.
-      </div>
-
-      <div class="section-title">Article 5: Intellectual Property</div>
-      <div class="content">
-        Upon full and final payment of all fees outlined in Article 3, all intellectual property rights, copyrights, and ownership of the final deliverables shall be fully and permanently transferred to the Client.
-      </div>
-
-      <div class="section-title">Article 6: Confidentiality & GDPR Compliance</div>
-      <div class="content">
-        The Contractor agrees to keep all proprietary business information of the Client strictly confidential.<br>
-        Both Parties agree to comply fully with the General Data Protection Regulation (GDPR) regarding the processing of any personal data under this Agreement.
-      </div>
-
-      <div class="section-title">Article 7: Termination</div>
-      <div class="content">
-        Either Party may terminate this Agreement at any time by providing a 14-day written notice. In the event of termination, the Client shall compensate the Contractor for all services satisfactorily performed up to the date of termination.
-      </div>
-
-      <div class="section-title">Article 8: Governing Law</div>
-      <div class="content">
-        This Agreement shall be governed by and construed in accordance with the laws of <strong>${data.country_name}</strong>. Any disputes arising from this Agreement shall be subject to the exclusive jurisdiction of its courts.
-      </div>
+      ${contractBody}
 
       <div class="signatures">
         <div class="signature-box">

@@ -12,16 +12,8 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 const app = express();
 app.use(express.json());
 
-// Enable CORS for all origins
-app.use((req, res, next) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  next();
-});
+const cors = require('cors');
+app.use(cors());
 
 // Launch the Telegram Bot
 bot.launch()
@@ -53,6 +45,45 @@ app.get('/api/contract/:id/status', async (req, res) => {
 
     res.json({ status: data.status });
   } catch (error) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Endpoint to fetch custom template
+app.get('/api/get-template', async (req, res) => {
+  const telegram_id = req.query.telegram_id;
+  if (!telegram_id) return res.status(400).json({ error: 'Missing telegram_id' });
+
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('custom_template')
+      .eq('telegram_id', telegram_id)
+      .single();
+
+    if (error && error.code !== 'PGRST116') throw error;
+    res.json({ template: data ? data.custom_template : null });
+  } catch (error) {
+    console.error('Error fetching template:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Endpoint to save custom template
+app.post('/api/save-template', async (req, res) => {
+  const { telegram_id, html_content } = req.body;
+  if (!telegram_id || html_content === undefined) return res.status(400).json({ error: 'Missing information' });
+
+  try {
+    const { error } = await supabase
+      .from('users')
+      .update({ custom_template: html_content || null })
+      .eq('telegram_id', telegram_id);
+
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error saving template:', error);
     res.status(500).json({ error: 'Server error' });
   }
 });
@@ -98,6 +129,17 @@ app.post('/api/sign-contract', async (req, res) => {
     if (fetchError || !contractData) {
       console.error('Fetch error:', fetchError);
       throw new Error('قرارداد یافت نشد');
+    }
+
+    // ۱.۵. Fetch creator's custom template if it exists
+    const { data: creatorData } = await supabase
+      .from('users')
+      .select('custom_template')
+      .eq('telegram_id', contractData.payment_ref_number)
+      .single();
+
+    if (creatorData && creatorData.custom_template) {
+      contractData.custom_template = creatorData.custom_template;
     }
 
     // ۲. Determine which signature is missing and save to DB
@@ -150,7 +192,27 @@ app.post('/api/sign-contract', async (req, res) => {
       console.warn("⚠️ آیدی عددی تلگرام فروشنده تنظیم نشده است. لطفاً SELLER_CHAT_ID را در فایل .env تعریف کنید یا چرخه را از ابتدا شروع کنید.");
     }
 
-    // ۵. پاسخ موفقیت به مرورگر مشتری (Next.js)
+    // ۵. Trigger n8n webhook if configured
+    if (process.env.N8N_WEBHOOK_SIGNED) {
+      try {
+        await fetch(process.env.N8N_WEBHOOK_SIGNED, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: 'contract_signed',
+            contractId: contractId,
+            employer: { name: contractData.employer_name, email: contractData.employer_email, phone: contractData.employer_phone },
+            contractor: { name: contractData.contractor_name, email: contractData.contractor_email, phone: contractData.contractor_phone },
+            amount: contractData.total_amount,
+            pdfBase64: finalPdfBuffer.toString('base64')
+          })
+        });
+      } catch (err) {
+        console.error('Failed to trigger n8n webhook:', err);
+      }
+    }
+
+    // ۶. پاسخ موفقیت به مرورگر مشتری (Next.js)
     res.status(200).json({ message: 'قرارداد با موفقیت امضا شد' });
 
   } catch (error) {
@@ -160,6 +222,10 @@ app.post('/api/sign-contract', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server is running on port ${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server is running on port ${PORT}`);
+  });
+}
+
+module.exports = app;

@@ -368,6 +368,7 @@ const contractWizard = new Scenes.WizardScene(
 
     const loadingMsg = await ctx.reply('⏳ Generating PDF and saving...');
 
+    dbPayload.applied_template = user.custom_template || null;
     const { data: savedData, error } = await supabase.from('contracts').insert([dbPayload]).select();
 
     if (error) {
@@ -401,6 +402,26 @@ const contractWizard = new Scenes.WizardScene(
       { parse_mode: 'HTML' }
     );
 
+    // Trigger n8n webhook if configured
+    if (process.env.N8N_WEBHOOK_CREATED) {
+      try {
+        await fetch(process.env.N8N_WEBHOOK_CREATED, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event: 'contract_created',
+            contractId: contractId,
+            magicLink: magicLink,
+            employer: { name: dbPayload.employer_name, email: dbPayload.employer_email, phone: dbPayload.employer_phone },
+            contractor: { name: dbPayload.contractor_name, email: dbPayload.contractor_email, phone: dbPayload.contractor_phone },
+            amount: dbPayload.total_amount
+          })
+        });
+      } catch (err) {
+        console.error('Failed to trigger n8n webhook:', err);
+      }
+    }
+
     return ctx.scene.leave(); 
   }
 );
@@ -429,9 +450,43 @@ bot.telegram.setMyCommands([
   { command: 'start', description: 'Start the bot' },
   { command: 'new_contract', description: 'Create a new contract' },
   { command: 'my_contracts', description: 'View your contract history' },
+  { command: 'custom_template', description: 'Set custom contract text' },
   { command: 'settings', description: 'Edit your profile & settings' },
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
+
+bot.command('custom_template', (ctx) => {
+  if (ctx.scene) ctx.scene.leave();
+  
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+  const webAppUrl = `${frontendUrl}/editor?telegram_id=${ctx.chat.id}`;
+
+  if (webAppUrl.startsWith('https://')) {
+    ctx.reply(
+      '🎨 <b>WYSIWYG Contract Editor</b>\n\n' +
+      'Click the button below to open the visual editor. You can delete sections, make text bold, and customize everything exactly how you want it to appear in your PDFs!\n\n' +
+      '<i>Note: Be sure to leave the [Employer], [Contractor], and [Amount] placeholders intact!</i>',
+      {
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '✏️ Open Visual Editor', web_app: { url: webAppUrl } }
+          ]]
+        }
+      }
+    );
+  } else {
+    // Telegram rejects localhost URLs completely in inline buttons (even standard URLs).
+    // Send as a plain text link for local testing.
+    ctx.reply(
+      '🎨 <b>WYSIWYG Contract Editor</b>\n\n' +
+      'Click the link below to open the visual editor in your browser:\n\n' +
+      `${webAppUrl}\n\n` +
+      '<i>Note: Be sure to leave the [Employer], [Contractor], and [Amount] placeholders intact!</i>',
+      { parse_mode: 'HTML' }
+    );
+  }
+});
 
 bot.command('cancel', (ctx) => {
   ctx.reply('❌ Operation cancelled.');
