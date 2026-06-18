@@ -460,21 +460,31 @@ bot.command('custom_template', (ctx) => {
   const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
   const webAppUrl = `${frontendUrl}/editor?telegram_id=${ctx.chat.id}`;
 
-  ctx.reply(
-    '🎨 <b>WYSIWYG Contract Editor</b>\n\n' +
-    'Click the button below to open the visual editor. You can delete sections, make text bold, and customize everything exactly how you want it to appear in your PDFs!\n\n' +
-    '<i>Note: Be sure to leave the [Employer], [Contractor], and [Amount] placeholders intact!</i>',
-    {
-      parse_mode: 'HTML',
-      reply_markup: {
-        inline_keyboard: [[
-          webAppUrl.startsWith('https://') 
-            ? { text: '✏️ Open Visual Editor', web_app: { url: webAppUrl } }
-            : { text: '✏️ Open Visual Editor (Local)', url: webAppUrl }
-        ]]
+  if (webAppUrl.startsWith('https://')) {
+    ctx.reply(
+      '🎨 <b>WYSIWYG Contract Editor</b>\n\n' +
+      'Click the button below to open the visual editor. You can delete sections, make text bold, and customize everything exactly how you want it to appear in your PDFs!\n\n' +
+      '<i>Note: Be sure to leave the [Employer], [Contractor], and [Amount] placeholders intact!</i>',
+      {
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [[
+            { text: '✏️ Open Visual Editor', web_app: { url: webAppUrl } }
+          ]]
+        }
       }
-    }
-  );
+    );
+  } else {
+    // Telegram rejects localhost URLs completely in inline buttons (even standard URLs).
+    // Send as a plain text link for local testing.
+    ctx.reply(
+      '🎨 <b>WYSIWYG Contract Editor</b>\n\n' +
+      'Click the link below to open the visual editor in your browser:\n\n' +
+      `${webAppUrl}\n\n` +
+      '<i>Note: Be sure to leave the [Employer], [Contractor], and [Amount] placeholders intact!</i>',
+      { parse_mode: 'HTML' }
+    );
+  }
 });
 
 bot.command('cancel', (ctx) => {
