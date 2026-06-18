@@ -174,6 +174,7 @@ function EditorContent() {
       
       {/* Telegram WebApp script injection */}
       <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+      </div>
     </div>
   );
 }
