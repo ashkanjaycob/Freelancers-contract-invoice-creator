@@ -70,7 +70,8 @@ function EditorContent() {
 
     const fetchTemplate = async () => {
       try {
-        const res = await fetch(`http://localhost:3000/api/get-template?telegram_id=${telegram_id}`);
+        const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        const res = await fetch(`${API_BASE}/api/get-template?telegram_id=${telegram_id}`);
         const data = await res.json();
         
         if (data.template) {
@@ -110,7 +111,8 @@ function EditorContent() {
     setMessage('');
     
     try {
-      const res = await fetch('http://localhost:3000/api/save-template', {
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+      const res = await fetch(`${API_BASE}/api/save-template`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ telegram_id, html_content: content })
