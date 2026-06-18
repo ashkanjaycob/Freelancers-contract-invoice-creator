@@ -95,7 +95,8 @@ function EditorContent() {
     '[Contractor Name]', '[Contractor Address]', '[Contractor VAT]', '[Contractor Email]', '[Contractor Phone]',
     '[Service Description]', '[Total Amount]', '[Deposit Amount]', '[Remaining Amount]', '[Country]'
   ];
-  const missingPlaceholders = requiredPlaceholders.filter(p => !content.includes(p));
+  const strippedContent = content.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ');
+  const missingPlaceholders = requiredPlaceholders.filter(p => !strippedContent.includes(p));
   const isValid = missingPlaceholders.length === 0;
 
   const handleSaveClick = () => {
