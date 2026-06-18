@@ -41,7 +41,7 @@ function EditorContent() {
 
     const fetchTemplate = async () => {
       try {
-        const res = await fetch(\`http://localhost:3000/api/get-template?telegram_id=\${telegram_id}\`);
+        const res = await fetch(`http://localhost:3000/api/get-template?telegram_id=${telegram_id}`);
         const data = await res.json();
         
         if (data.template) {
