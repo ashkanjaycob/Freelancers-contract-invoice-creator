@@ -60,8 +60,12 @@ function EditorContent() {
     fetchTemplate();
   }, [telegram_id]);
 
+  const requiredPlaceholders = ['[Employer]', '[Contractor]', '[Amount]', '[Service]'];
+  const missingPlaceholders = requiredPlaceholders.filter(p => !content.includes(p));
+  const isValid = missingPlaceholders.length === 0;
+
   const handleSave = async () => {
-    if (!telegram_id) return;
+    if (!telegram_id || !isValid) return;
     setSaving(true);
     setMessage('');
     
@@ -117,40 +121,50 @@ function EditorContent() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold mb-2 text-[#2c3e50]">Custom Contract Template</h1>
-        <p className="text-gray-600 mb-4">
-          Edit your contract exactly how you want it to look. <strong>Do not change or delete</strong> the placeholders like <code>[Employer]</code>, <code>[Contractor]</code>, <code>[Amount]</code>, or <code>[Service]</code>, as they will be replaced dynamically when you create a contract.
-        </p>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-blue-100 p-4 md:p-8 flex items-center justify-center">
+      <div className="w-full max-w-4xl mx-auto bg-white/60 backdrop-blur-xl rounded-3xl p-6 md:p-8 shadow-2xl border border-white/40">
+        <div className="mb-6">
+          <h1 className="text-3xl font-extrabold mb-3 bg-clip-text text-transparent bg-gradient-to-r from-blue-700 to-indigo-600">
+            Customize Contract
+          </h1>
+          <p className="text-gray-700 text-lg mb-4">
+            Edit your contract exactly how you want it to look. <strong>Do not change or delete</strong> the placeholders like <code className="bg-white/50 px-1 rounded text-blue-800">[Employer]</code>, <code className="bg-white/50 px-1 rounded text-blue-800">[Contractor]</code>, <code className="bg-white/50 px-1 rounded text-blue-800">[Amount]</code>, or <code className="bg-white/50 px-1 rounded text-blue-800">[Service]</code>.
+          </p>
+        </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6 overflow-hidden">
-        <ReactQuill 
-          theme="snow" 
-          value={content} 
-          onChange={setContent} 
-          modules={modules}
-          className="h-[500px] pb-10"
-        />
-      </div>
+        {!isValid && (
+          <div className="mb-4 p-4 rounded-xl bg-red-50/90 border border-red-200 text-red-800 font-medium flex items-center gap-3 animate-pulse">
+            <span className="text-xl">⚠️</span>
+            <p>You accidentally deleted required placeholders: <strong>{missingPlaceholders.join(', ')}</strong>. Please add them back to save.</p>
+          </div>
+        )}
 
-      <div className="flex items-center gap-4">
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-8 rounded-lg transition-colors disabled:opacity-50"
-        >
-          {saving ? 'Saving...' : 'Save Template'}
-        </button>
-        
-        <button
-          onClick={handleReset}
-          className="text-gray-500 hover:text-gray-800 font-medium py-3 px-4 transition-colors"
-        >
-          Reset to Default
-        </button>
-      </div>
+        <div className="bg-white rounded-2xl shadow-inner border border-gray-100 mb-6 overflow-hidden text-gray-900">
+          <ReactQuill 
+            theme="snow" 
+            value={content} 
+            onChange={setContent} 
+            modules={modules}
+            className="h-[450px] pb-10 text-lg"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            onClick={handleSave}
+            disabled={saving || !isValid}
+            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transform hover:-translate-y-0.5 active:translate-y-0"
+          >
+            {saving ? 'Saving...' : 'Save Contract Format'}
+          </button>
+          
+          <button
+            onClick={handleReset}
+            className="text-gray-600 hover:text-gray-900 bg-white/50 hover:bg-white/80 font-medium py-3 px-6 rounded-xl transition-all border border-transparent hover:border-gray-200"
+          >
+            Reset to Default
+          </button>
+        </div>
 
       {message && (
         <div className="mt-4 p-4 rounded-lg bg-gray-50 border border-gray-200 text-gray-800 font-medium">
