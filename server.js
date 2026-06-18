@@ -57,6 +57,45 @@ app.get('/api/contract/:id/status', async (req, res) => {
   }
 });
 
+// Endpoint to fetch custom template
+app.get('/api/get-template', async (req, res) => {
+  const telegram_id = req.query.telegram_id;
+  if (!telegram_id) return res.status(400).json({ error: 'Missing telegram_id' });
+
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('custom_template')
+      .eq('telegram_id', telegram_id)
+      .single();
+
+    if (error && error.code !== 'PGRST116') throw error;
+    res.json({ template: data ? data.custom_template : null });
+  } catch (error) {
+    console.error('Error fetching template:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Endpoint to save custom template
+app.post('/api/save-template', async (req, res) => {
+  const { telegram_id, html_content } = req.body;
+  if (!telegram_id || html_content === undefined) return res.status(400).json({ error: 'Missing information' });
+
+  try {
+    const { error } = await supabase
+      .from('users')
+      .update({ custom_template: html_content || null })
+      .eq('telegram_id', telegram_id);
+
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error saving template:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // Endpoint to save profile signature
 app.post('/api/save-profile-signature', async (req, res) => {
   const { telegram_id, signature } = req.body;

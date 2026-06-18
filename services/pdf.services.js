@@ -11,7 +11,7 @@ async function generateContractPDF(data) {
       .replace(/\[Service\]/gi, data.service_description)
       .replace(/\[Date\]/gi, new Date().toLocaleDateString('en-GB'));
       
-    contractBody = `<div style="white-space: pre-wrap; font-size: 14px;">${parsedText}</div>`;
+    contractBody = `<div class="custom-template-content" style="font-size: 14px;">${parsedText}</div>`;
   } else {
     contractBody = `
       <div class="section-title">Article 1: The Parties</div>
