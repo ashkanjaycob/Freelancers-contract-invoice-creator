@@ -627,4 +627,12 @@ bot.on('text', (ctx) => {
   ctx.reply('To begin, please select a command:\n\n👉 /new_contract\n👉 /settings');
 });
 
+// Global Error Handler to prevent crashes
+bot.catch((err, ctx) => {
+  console.error(`Ooops, encountered an error for ${ctx.updateType}`, err);
+  if (ctx.chat) {
+    ctx.reply('⚠️ Sorry, an internal server error occurred. Please try again.').catch(() => {});
+  }
+});
+
 module.exports = bot;
