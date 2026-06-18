@@ -4,7 +4,8 @@ async function generateContractPDF(data) {
   let contractBody = '';
 
   if (data.custom_template) {
-    const parsedText = data.custom_template
+    const normalizedTemplate = data.custom_template.replace(/&nbsp;/gi, ' ');
+    const parsedText = normalizedTemplate
       .replace(/\[Date\]/gi, new Date().toLocaleDateString('en-GB'))
       .replace(/\[Employer Name\]/gi, data.employer_name || '')
       .replace(/\[Employer Address\]/gi, data.employer_address || '')
