@@ -3,6 +3,7 @@ const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
 const bot = require('./bots/telegram.bot');
 const { generateContractPDF } = require('./services/pdf.services');
+const { sendSignedContractEmail } = require('./services/email.services');
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -192,25 +193,12 @@ app.post('/api/sign-contract', async (req, res) => {
       console.warn("⚠️ آیدی عددی تلگرام فروشنده تنظیم نشده است. لطفاً SELLER_CHAT_ID را در فایل .env تعریف کنید یا چرخه را از ابتدا شروع کنید.");
     }
 
-    // ۵. Trigger n8n webhook if configured
-    if (process.env.N8N_WEBHOOK_SIGNED) {
-      try {
-        await fetch(process.env.N8N_WEBHOOK_SIGNED, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            event: 'contract_signed',
-            contractId: contractId,
-            employer: { name: contractData.employer_name, email: contractData.employer_email, phone: contractData.employer_phone },
-            contractor: { name: contractData.contractor_name, email: contractData.contractor_email, phone: contractData.contractor_phone },
-            amount: contractData.total_amount,
-            pdfBase64: finalPdfBuffer.toString('base64')
-          })
-        });
-      } catch (err) {
-        console.error('Failed to trigger n8n webhook:', err);
-      }
-    }
+    // Send final signed PDF email via Nodemailer
+    await sendSignedContractEmail({
+      employer: { name: contractData.employer_name, email: contractData.employer_email, phone: contractData.employer_phone },
+      contractor: { name: contractData.contractor_name, email: contractData.contractor_email, phone: contractData.contractor_phone },
+      pdfBase64: finalPdfBuffer.toString('base64')
+    });
 
     // ۶. پاسخ موفقیت به مرورگر مشتری (Next.js)
     res.status(200).json({ message: 'قرارداد با موفقیت امضا شد' });
