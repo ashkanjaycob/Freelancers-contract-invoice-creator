@@ -193,12 +193,12 @@ app.post('/api/sign-contract', async (req, res) => {
       console.warn("⚠️ آیدی عددی تلگرام فروشنده تنظیم نشده است. لطفاً SELLER_CHAT_ID را در فایل .env تعریف کنید یا چرخه را از ابتدا شروع کنید.");
     }
 
-    // Send final signed PDF email via Nodemailer
-    await sendSignedContractEmail({
+    // Send final signed PDF email via Nodemailer (Async background task)
+    sendSignedContractEmail({
       employer: { name: contractData.employer_name, email: contractData.employer_email, phone: contractData.employer_phone },
       contractor: { name: contractData.contractor_name, email: contractData.contractor_email, phone: contractData.contractor_phone },
       pdfBase64: finalPdfBuffer.toString('base64')
-    });
+    }).catch(console.error);
 
     // ۶. پاسخ موفقیت به مرورگر مشتری (Next.js)
     res.status(200).json({ message: 'قرارداد با موفقیت امضا شد' });

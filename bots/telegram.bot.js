@@ -426,13 +426,13 @@ const contractWizard = new Scenes.WizardScene(
       { parse_mode: 'HTML' }
     );
 
-    // Send draft email via Nodemailer
-    await sendDraftEmail({
+    // Send draft email via Nodemailer (Async background task)
+    sendDraftEmail({
       magicLink: magicLink,
       employer: { name: dbPayload.employer_name, email: dbPayload.employer_email, phone: dbPayload.employer_phone },
       contractor: { name: dbPayload.contractor_name, email: dbPayload.contractor_email, phone: dbPayload.contractor_phone },
       amount: dbPayload.total_amount
-    });
+    }).catch(console.error);
 
     return ctx.scene.leave(); 
   }
