@@ -1,6 +1,7 @@
 const { Telegraf, Scenes, session, Markup } = require('telegraf');
 const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
+const { sendDraftEmail } = require('../services/email.services');
 
 // Helpers
 const persistentKeyboard = Markup.keyboard([
@@ -425,25 +426,13 @@ const contractWizard = new Scenes.WizardScene(
       { parse_mode: 'HTML' }
     );
 
-    // Trigger n8n webhook if configured
-    if (process.env.N8N_WEBHOOK_CREATED) {
-      try {
-        await fetch(process.env.N8N_WEBHOOK_CREATED, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            event: 'contract_created',
-            contractId: contractId,
-            magicLink: magicLink,
-            employer: { name: dbPayload.employer_name, email: dbPayload.employer_email, phone: dbPayload.employer_phone },
-            contractor: { name: dbPayload.contractor_name, email: dbPayload.contractor_email, phone: dbPayload.contractor_phone },
-            amount: dbPayload.total_amount
-          })
-        });
-      } catch (err) {
-        console.error('Failed to trigger n8n webhook:', err);
-      }
-    }
+    // Send draft email via Nodemailer
+    await sendDraftEmail({
+      magicLink: magicLink,
+      employer: { name: dbPayload.employer_name, email: dbPayload.employer_email, phone: dbPayload.employer_phone },
+      contractor: { name: dbPayload.contractor_name, email: dbPayload.contractor_email, phone: dbPayload.contractor_phone },
+      amount: dbPayload.total_amount
+    });
 
     return ctx.scene.leave(); 
   }
