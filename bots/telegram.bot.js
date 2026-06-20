@@ -3,6 +3,11 @@ const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
 
 // Helpers
+const persistentKeyboard = Markup.keyboard([
+  ['📝 New Contract', '📄 My Contracts'],
+  ['⚙️ Settings', '❌ Cancel Action']
+]).resize();
+
 const isValidString = (str) => typeof str === 'string' && str.trim().length >= 2;
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
@@ -211,41 +216,41 @@ const contractWizard = new Scenes.WizardScene(
     const targetParty = user.role === 'employer' ? 'Contractor' : 'Client';
     ctx.wizard.state.targetParty = targetParty;
     
-    ctx.reply(`📝 New Contract Started.\n\n1️⃣ Please enter the ${targetParty}'s Full Name:`);
+    ctx.reply(`📝 New Contract Started.\n\n[Step 1 of 8] Please enter the ${targetParty}'s Full Name:`, persistentKeyboard);
     return ctx.wizard.next();
   },
 
   // Step 2: Save Other Name -> Ask Other Address
   (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid name. Try again:');
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid name. Please type a valid name (at least 2 characters) or press "❌ Cancel Action".');
     ctx.wizard.state.contractData.other_name = ctx.message.text.trim();
-    ctx.reply(`2️⃣ Enter the ${ctx.wizard.state.targetParty}'s Full Address:`);
+    ctx.reply(`[Step 2 of 8] Enter the ${ctx.wizard.state.targetParty}'s Full Address:`);
     return ctx.wizard.next();
   },
 
   // Step 3: Save Other Address -> Ask Other VAT
   (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid address. Try again:');
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid address. Please type a valid address or press "❌ Cancel Action".');
     ctx.wizard.state.contractData.other_address = ctx.message.text.trim();
-    ctx.reply(`3️⃣ Enter the ${ctx.wizard.state.targetParty}'s VAT / Tax ID Number:`);
+    ctx.reply(`[Step 3 of 8] Enter the ${ctx.wizard.state.targetParty}'s VAT / Tax ID Number:`);
     return ctx.wizard.next();
   },
 
   // Step 4: Save Other VAT -> Ask Other Email
   (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Please type a valid ID or press "❌ Cancel Action".');
     ctx.wizard.state.contractData.other_vat = ctx.message.text.trim();
-    ctx.reply(`4️⃣ Enter the ${ctx.wizard.state.targetParty}'s Email Address:`);
+    ctx.reply(`[Step 4 of 8] Enter the ${ctx.wizard.state.targetParty}'s Email Address:`);
     return ctx.wizard.next();
   },
 
   // Step 5: Save Other Email -> Ask Other Phone Code
   (ctx) => {
     const emailInput = ctx.message?.text?.trim();
-    if (!emailInput || !isValidEmail(emailInput)) return ctx.reply('❌ Invalid email format. Try again:');
+    if (!emailInput || !isValidEmail(emailInput)) return ctx.reply('❌ Invalid email format. Please provide a valid email (e.g. name@example.com) or press "❌ Cancel Action".');
     ctx.wizard.state.contractData.other_email = emailInput;
     ctx.reply(
-      `5️⃣ Select the ${ctx.wizard.state.targetParty}'s phone country code:`,
+      `[Step 5 of 8] Select the ${ctx.wizard.state.targetParty}'s phone country code:`,
       Markup.inlineKeyboard([
         [Markup.button.callback('🇺🇸 USA (+1)', 'phonecode_+1'), Markup.button.callback('🇬🇧 UK (+44)', 'phonecode_+44')],
         [Markup.button.callback('🇩🇪 GER (+49)', 'phonecode_+49'), Markup.button.callback('🇦🇪 UAE (+971)', 'phonecode_+971')],
@@ -262,10 +267,10 @@ const contractWizard = new Scenes.WizardScene(
       await ctx.answerCbQuery();
       if (code === 'manual') {
         ctx.wizard.state.contractData.other_phone_prefix = '';
-        ctx.reply(`Please enter the ${ctx.wizard.state.targetParty}'s full phone number including the country code:`);
+        ctx.reply(`[Step 6 of 8] Please enter the ${ctx.wizard.state.targetParty}'s full phone number including the country code:`);
       } else {
         ctx.wizard.state.contractData.other_phone_prefix = code;
-        ctx.reply(`Selected ${code}. Now enter the rest of the ${ctx.wizard.state.targetParty}'s phone number:`);
+        ctx.reply(`[Step 6 of 8] Selected ${code}. Now enter the rest of the ${ctx.wizard.state.targetParty}'s phone number:`);
       }
       return ctx.wizard.next();
     } else {
@@ -276,7 +281,7 @@ const contractWizard = new Scenes.WizardScene(
 
   // Step 6: Save Other Phone -> Ask Total Amount
   (ctx) => {
-    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid phone number. Try again:');
+    if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid phone number. Please type it again or press "❌ Cancel Action".');
     
     const prefix = ctx.wizard.state.contractData.other_phone_prefix || '';
     let rawPhone = ctx.message.text.trim();
@@ -287,7 +292,7 @@ const contractWizard = new Scenes.WizardScene(
     ctx.wizard.state.contractData.other_phone = (prefix + ' ' + rawPhone).trim();
     
     const curr = ctx.wizard.state.user.default_currency;
-    ctx.reply(`6️⃣ Enter the Total Contract Amount (in numbers, ${curr}):`);
+    ctx.reply(`[Step 7 of 8] Enter the Total Contract Amount (in numbers, ${curr}):`);
     return ctx.wizard.next();
   },
 
@@ -297,11 +302,11 @@ const contractWizard = new Scenes.WizardScene(
     const amountStr = ctx.message.text.replace(/,/g, '');
     const amount = Number(amountStr);
     
-    if (isNaN(amount) || amount <= 0) return ctx.reply('❌ Invalid number. Type the Total Amount again:');
+    if (isNaN(amount) || amount <= 0) return ctx.reply('❌ Invalid number. Type the Total Amount again or press "❌ Cancel Action":');
 
     const curr = ctx.wizard.state.user.default_currency;
     ctx.wizard.state.contractData.total_amount = amount;
-    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n7️⃣ Enter the Deposit Amount paid upfront:`);
+    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n[Step 8 of 8] Enter the Deposit Amount paid upfront:`);
     return ctx.wizard.next();
   },
 
@@ -311,13 +316,13 @@ const contractWizard = new Scenes.WizardScene(
     const depositStr = ctx.message.text.replace(/,/g, '');
     const depositAmount = Number(depositStr);
     
-    if (isNaN(depositAmount) || depositAmount < 0) return ctx.reply('❌ Invalid number. Type Deposit again:');
+    if (isNaN(depositAmount) || depositAmount < 0) return ctx.reply('❌ Invalid number. Type Deposit again or press "❌ Cancel Action":');
 
     const totalAmount = ctx.wizard.state.contractData.total_amount;
     const curr = ctx.wizard.state.user.default_currency;
 
     if (depositAmount > totalAmount) {
-      return ctx.reply(`❌ Deposit (${formatCurrency(depositAmount, curr)}) cannot exceed Total (${formatCurrency(totalAmount, curr)}). Try again:`);
+      return ctx.reply(`❌ Deposit (${formatCurrency(depositAmount, curr)}) cannot exceed Total (${formatCurrency(totalAmount, curr)}). Try again or press "❌ Cancel Action":`);
     }
 
     ctx.wizard.state.contractData.deposit_amount = depositAmount;
@@ -436,7 +441,8 @@ bot.use(session());
 
 // Custom interceptor to force-quit scenes on commands
 bot.use((ctx, next) => {
-  if (ctx.message && ctx.message.text && ctx.message.text.startsWith('/')) {
+  const text = ctx.message?.text;
+  if (text && (text.startsWith('/') || text === '❌ Cancel Action' || text === '📝 New Contract' || text === '⚙️ Settings' || text === '📄 My Contracts' || text === 'help')) {
     if (ctx.session && ctx.session.__scenes) {
       delete ctx.session.__scenes; // Wipe active scene from session
     }
@@ -452,6 +458,7 @@ bot.telegram.setMyCommands([
   { command: 'my_contracts', description: 'View your contract history' },
   { command: 'custom_template', description: 'Set custom contract text' },
   { command: 'settings', description: 'Edit your profile & settings' },
+  { command: 'help', description: 'How to use this bot' },
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
 
@@ -489,10 +496,28 @@ bot.command('custom_template', (ctx) => {
 });
 
 bot.command('cancel', (ctx) => {
-  ctx.reply('❌ Operation cancelled.');
+  ctx.reply('❌ Operation cancelled.', persistentKeyboard);
 });
 
-bot.command('my_contracts', async (ctx) => {
+bot.hears('❌ Cancel Action', (ctx) => {
+  ctx.reply('❌ Operation cancelled. You are back at the main menu.', persistentKeyboard);
+});
+
+bot.command('help', (ctx) => {
+  ctx.reply(
+    '🤖 <b>Welcome to Fast-E-Contract Help</b>\n\n' +
+    'This bot allows you to easily generate legally binding contracts and sign them digitally.\n\n' +
+    '<b>Quick Navigation:</b>\n' +
+    '📝 <b>New Contract:</b> Starts a step-by-step wizard to create a new contract.\n' +
+    '⚙️ <b>Settings:</b> Edit your default profile, address, and VAT ID so you don\'t have to retype it every time.\n' +
+    '📄 <b>My Contracts:</b> View and download past contracts.\n' +
+    '🎨 <b>/custom_template:</b> Opens a visual editor to completely customize your contract layout.\n\n' +
+    '<i>If you ever get stuck, just press the "❌ Cancel Action" button below!</i>',
+    { parse_mode: 'HTML', ...persistentKeyboard }
+  );
+});
+
+bot.hears('📄 My Contracts', async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
   
   const loadingMsg = await ctx.reply('⏳ Fetching your contracts...');
@@ -600,6 +625,13 @@ Would you like to edit this?`;
   });
 });
 
+bot.hears('⚙️ Settings', async (ctx) => {
+  if (ctx.scene) ctx.scene.leave();
+  // Simulate the /settings command
+  ctx.message.text = '/settings';
+  return bot.handleUpdate(ctx.update);
+});
+
 bot.action('edit_profile', async (ctx) => {
   await ctx.answerCbQuery();
   if (ctx.scene) ctx.scene.leave();
@@ -611,20 +643,25 @@ bot.command('new_contract', (ctx) => {
   ctx.scene.enter('CONTRACT_WIZARD');
 });
 
+bot.hears('📝 New Contract', (ctx) => {
+  if (ctx.scene) ctx.scene.leave();
+  ctx.scene.enter('CONTRACT_WIZARD');
+});
+
 bot.start(async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
   const { data } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
   if (data) {
-    ctx.reply(`Welcome back, ${data.full_name}!\n\nSend /new_contract to create a contract, or /settings to update your profile.`);
+    ctx.reply(`Welcome back, ${data.full_name}!\n\nSelect an option below or send /new_contract to create a contract.`, persistentKeyboard);
   } else {
-    ctx.reply('Welcome to the Fast-E-Contract Bot! Let\'s set up your profile first.');
+    ctx.reply('Welcome to the Fast-E-Contract Bot! Let\'s set up your profile first.', Markup.removeKeyboard());
     ctx.scene.enter('SETUP_WIZARD');
   }
 });
 
 // Fallback for non-scene messages
 bot.on('text', (ctx) => {
-  ctx.reply('To begin, please select a command:\n\n👉 /new_contract\n👉 /settings');
+  ctx.reply('To begin, please select a command from the menu below:\n\n👉 /new_contract\n👉 /settings', persistentKeyboard);
 });
 
 // Global Error Handler to prevent crashes
