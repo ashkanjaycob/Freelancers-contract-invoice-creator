@@ -12,6 +12,22 @@ const isValidString = (str) => typeof str === 'string' && str.trim().length >= 2
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
 
+const startLoadingAnimation = async (ctx, text) => {
+  const loadingMsg = await ctx.reply(`${text} 🔲🔲🔲🔲🔲`);
+  const frames = ['🟩🔲🔲🔲🔲', '🟩🟩🔲🔲🔲', '🟩🟩🟩🔲🔲', '🟩🟩🟩🟩🔲', '🟩🟩🟩🟩🟩'];
+  let i = 0;
+  const interval = setInterval(() => {
+    i = (i + 1) % frames.length;
+    ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, `${text}\n${frames[i]}`).catch(() => {});
+  }, 1000);
+  return { message_id: loadingMsg.message_id, interval };
+};
+
+const stopLoadingAnimation = async (ctx, anim) => {
+  clearInterval(anim.interval);
+  await ctx.telegram.deleteMessage(ctx.chat.id, anim.message_id).catch(() => {});
+};
+
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
@@ -371,14 +387,15 @@ const contractWizard = new Scenes.WizardScene(
       dbPayload.employer_phone = data.other_phone;
     }
 
-    const loadingMsg = await ctx.reply('⏳ Generating PDF and saving...');
+    const anim = await startLoadingAnimation(ctx, '⏳ Generating PDF and saving...');
 
     dbPayload.applied_template = user.custom_template || null;
     const { data: savedData, error } = await supabase.from('contracts').insert([dbPayload]).select();
 
     if (error) {
       console.error('Supabase Error:', error);
-      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Error saving to database.');
+      await stopLoadingAnimation(ctx, anim);
+      await ctx.reply('❌ Error saving to database.', persistentKeyboard);
       return ctx.scene.leave();
     }
 
@@ -386,14 +403,15 @@ const contractWizard = new Scenes.WizardScene(
     
     try {
       const pdfBuffer = await generateContractPDF(dbPayload);
+      await stopLoadingAnimation(ctx, anim);
       await ctx.replyWithDocument(
         { source: pdfBuffer, filename: `Contract_${dbPayload.employer_name.replace(/\s+/g, '_')}.pdf` },
         { caption: `📄 Your contract draft is ready!\n\nEmployer: ${dbPayload.employer_name}\nContractor: ${dbPayload.contractor_name}\nTotal Amount: ${formatCurrency(data.total_amount, curr)}\nRemaining Amount: ${formatCurrency(data.remaining_amount, curr)}` }
       );
-      await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
     } catch (pdfError) {
       console.error('PDF Error:', pdfError);
-      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, `⚠️ Database saved but PDF failed: ${pdfError.message}`);
+      await stopLoadingAnimation(ctx, anim);
+      await ctx.reply(`⚠️ Database saved but PDF failed: ${pdfError.message}`);
     }
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
@@ -565,7 +583,7 @@ bot.action(/^get_pdf_(.+)$/, async (ctx) => {
   await ctx.answerCbQuery();
   const contractId = ctx.match[1];
   
-  const loadingMsg = await ctx.reply('⏳ Generating your PDF...');
+  const anim = await startLoadingAnimation(ctx, '⏳ Generating your PDF...');
   
   const { data: contract, error } = await supabase
     .from('contracts')
@@ -574,19 +592,21 @@ bot.action(/^get_pdf_(.+)$/, async (ctx) => {
     .single();
 
   if (error || !contract) {
-    return ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Contract not found.');
+    await stopLoadingAnimation(ctx, anim);
+    return ctx.reply('❌ Contract not found.', persistentKeyboard);
   }
 
   try {
     const pdfBuffer = await generateContractPDF(contract);
+    await stopLoadingAnimation(ctx, anim);
     await ctx.replyWithDocument(
       { source: pdfBuffer, filename: `Contract_${contractId}.pdf` },
       { caption: `📄 Here is your requested contract!` }
     );
-    await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
   } catch (pdfError) {
     console.error('PDF Error:', pdfError);
-    await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, `⚠️ Failed to generate PDF: ${pdfError.message}`);
+    await stopLoadingAnimation(ctx, anim);
+    await ctx.reply(`⚠️ Failed to generate PDF: ${pdfError.message}`);
   }
 });
 
