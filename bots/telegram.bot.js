@@ -504,7 +504,7 @@ const connectSheetScene = new Scenes.WizardScene(
   }
 );
 
-const stage = new Scenes.Stage([setupWizard, contractWizard, editProfileScene, connectSheetScene]);
+const stage = new Scenes.Stage([setupWizard, contractWizard, connectSheetScene]);
 
 bot.use(session()); 
 
