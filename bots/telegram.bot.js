@@ -3,11 +3,10 @@ const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
 const { sendDraftEmail } = require('../services/email.services');
 const { appendContractToSheet } = require('../services/appsScript.services');
-const { transcribeAudio, extractContractData } = require('../services/ai.services');
 
 // Helpers
 const persistentKeyboard = Markup.keyboard([
-  ['📝 New Contract', '🎙️ Voice Contract', '📄 My Contracts'],
+  ['📝 New Contract', '📄 My Contracts'],
   ['⚙️ Settings', '❌ Cancel Action']
 ]).resize();
 
@@ -209,209 +208,6 @@ const setupWizard = new Scenes.WizardScene(
 // ==========================================
 // 2. DYNAMIC CONTRACT WIZARD
 // ==========================================
-
-async function finalizeVoiceContract(ctx) {
-  const data = ctx.wizard.state.contractData;
-  const user = ctx.wizard.state.user;
-  
-  let dbPayload = {
-    total_amount: data.total_amount,
-    deposit_amount: data.deposit_amount,
-    remaining_amount: data.total_amount - data.deposit_amount,
-    service_description: user.default_service,
-    currency: ctx.wizard.state.currency,
-    country_name: user.country_name,
-    status: 'Pending',
-    payment_ref_number: String(ctx.chat.id),
-    applied_template: user.custom_template || null
-  };
-
-  if (user.role === 'employer') {
-    dbPayload.employer_name = user.full_name;
-    dbPayload.employer_address = user.address;
-    dbPayload.employer_vat_id = user.vat_id;
-    dbPayload.employer_email = user.email;
-    dbPayload.employer_phone = user.phone;
-    dbPayload.employer_signature = user.signature || null;
-    
-    dbPayload.contractor_name = data.other_name;
-    dbPayload.contractor_address = data.other_address;
-    dbPayload.contractor_vat_id = data.other_vat;
-    dbPayload.contractor_email = data.other_email;
-    dbPayload.contractor_phone = data.other_phone;
-  } else {
-    dbPayload.contractor_name = user.full_name;
-    dbPayload.contractor_address = user.address;
-    dbPayload.contractor_vat_id = user.vat_id;
-    dbPayload.contractor_email = user.email;
-    dbPayload.contractor_phone = user.phone;
-    dbPayload.contractor_signature = user.signature || null;
-    
-    dbPayload.employer_name = data.other_name;
-    dbPayload.employer_address = data.other_address;
-    dbPayload.employer_vat_id = data.other_vat;
-    dbPayload.employer_email = data.other_email;
-    dbPayload.employer_phone = data.other_phone;
-  }
-
-  const anim = await startLoadingAnimation(ctx, '⏳ Generating PDF and saving...');
-  const { data: savedData, error } = await supabase.from('contracts').insert([dbPayload]).select();
-
-  if (error) {
-    console.error('Supabase Error:', error);
-    await stopLoadingAnimation(ctx, anim);
-    await ctx.reply('❌ Error saving to database.', persistentKeyboard);
-    return ctx.scene.leave();
-  }
-
-  const contractId = savedData && savedData[0] ? savedData[0].id : null;
-  let pdfBase64 = null;
-  try {
-    const pdfBuffer = await generateContractPDF(dbPayload);
-    pdfBase64 = pdfBuffer.toString('base64');
-    await stopLoadingAnimation(ctx, anim);
-    await ctx.replyWithDocument(
-      { source: pdfBuffer, filename: `Contract_${dbPayload.employer_name.replace(/\s+/g, '_')}.pdf` },
-      { 
-        caption: `✅ Contract Draft Generated Successfully!\n\nID: <code>${contractId}</code>\nShare the link below with the other party to sign.`,
-        parse_mode: 'HTML',
-        ...persistentKeyboard
-      }
-    );
-  } catch (pdfError) {
-    console.error('PDF Error:', pdfError);
-    await stopLoadingAnimation(ctx, anim);
-    await ctx.reply('⚠️ Contract saved, but failed to generate PDF. You can view it in the web dashboard.', persistentKeyboard);
-  }
-
-  const magicLink = `https://fast-e-contract-web.onrender.com/sign/${contractId}`;
-  await ctx.reply(`🔗 <b>Sign Link:</b>\n${magicLink}`, { parse_mode: 'HTML' });
-
-  // Sync Draft to Google Sheets and Drive if connected
-  if (user.google_sheet_url) {
-    const today = new Date().toISOString().split('T')[0];
-    appendContractToSheet(user.google_sheet_url, [
-      today,
-      'Draft ⏳',
-      data.other_name,
-      data.other_email || 'N/A',
-      data.total_amount.toString(),
-      magicLink
-    ], pdfBase64).catch(console.error);
-  }
-
-  return ctx.scene.leave();
-}
-
-function showVoiceConfirmation(ctx, isUpdate = false) {
-  const data = ctx.wizard.state.contractData;
-  const curr = ctx.wizard.state.currency;
-  const text = `🎙️ <b>Voice Contract Draft</b>
-
-👤 Target: ${data.other_name}
-📍 Address: ${data.other_address}
-🪪 VAT: ${data.other_vat}
-📧 Email: ${data.other_email}
-📞 Phone: ${data.other_phone}
-💰 Total: ${data.total_amount} ${curr}
-💸 Deposit: ${data.deposit_amount} ${curr}`;
-
-  const markup = Markup.inlineKeyboard([
-    [Markup.button.callback('✅ Confirm & Create', 'voice_confirm')],
-    [Markup.button.callback('💱 Change Currency', 'voice_currency')],
-    [Markup.button.callback('❌ Cancel', 'voice_cancel')]
-  ]);
-
-  if (isUpdate) {
-    ctx.reply(text, { parse_mode: 'HTML', ...markup });
-  } else {
-    ctx.reply(text, { parse_mode: 'HTML', ...markup });
-    ctx.wizard.next(); // Wait for callback
-  }
-}
-
-const voiceContractWizard = new Scenes.WizardScene(
-  'VOICE_CONTRACT_WIZARD',
-  // Step 1: Entry point, determines what's missing
-  async (ctx) => {
-    const requiredFields = [
-      { key: 'other_name', prompt: 'the other party\'s Full Name' },
-      { key: 'other_address', prompt: 'the other party\'s Full Address' },
-      { key: 'other_vat', prompt: 'the other party\'s VAT / Tax ID Number' },
-      { key: 'other_email', prompt: 'the other party\'s Email Address' },
-      { key: 'other_phone', prompt: 'the other party\'s Phone Number' },
-      { key: 'total_amount', prompt: 'the Total Contract Amount (in numbers)' },
-      { key: 'deposit_amount', prompt: 'the Deposit Amount paid upfront' }
-    ];
-    
-    ctx.wizard.state.currency = 'USD'; // default
-    ctx.wizard.state.contractData = ctx.scene.state.contractData || {};
-    ctx.wizard.state.user = ctx.scene.state.user || {};
-    
-    const missing = requiredFields.filter(f => !ctx.wizard.state.contractData[f.key]);
-    ctx.wizard.state.missingFields = missing;
-    
-    if (missing.length === 0) {
-      showVoiceConfirmation(ctx);
-      return;
-    }
-    
-    ctx.reply(`I need a bit more info to complete the draft. Please enter ${missing[0].prompt}:`);
-    return ctx.wizard.next();
-  },
-  // Step 2: Loop to handle missing fields
-  (ctx) => {
-    if (!ctx.message || !ctx.message.text) return;
-    if (ctx.message.text === '❌ Cancel Action') return ctx.scene.leave();
-
-    const currentMissing = ctx.wizard.state.missingFields[0];
-    let val = ctx.message.text.trim();
-    
-    if (currentMissing.key === 'other_email' && !isValidEmail(val)) {
-       return ctx.reply('❌ Invalid email format. Please try again:');
-    }
-    if ((currentMissing.key === 'total_amount' || currentMissing.key === 'deposit_amount')) {
-       val = val.replace(/,/g, '');
-       if (isNaN(Number(val))) return ctx.reply('❌ Invalid number. Please try again:');
-       val = Number(val);
-    }
-    
-    ctx.wizard.state.contractData[currentMissing.key] = val;
-    ctx.wizard.state.missingFields.shift();
-    
-    if (ctx.wizard.state.missingFields.length === 0) {
-      showVoiceConfirmation(ctx);
-      return;
-    }
-    ctx.reply(`Please enter ${ctx.wizard.state.missingFields[0].prompt}:`);
-  },
-  // Step 3: Wait for Confirmation
-  async (ctx) => {
-     if (ctx.callbackQuery) {
-        const action = ctx.callbackQuery.data;
-        await ctx.answerCbQuery().catch(()=>{});
-        if (action === 'voice_confirm') {
-           return finalizeVoiceContract(ctx);
-        } else if (action === 'voice_currency') {
-           ctx.reply('Type the new 3-letter currency code (e.g. EUR, GBP, USD):');
-           return ctx.wizard.next();
-        } else if (action === 'voice_cancel') {
-           ctx.reply('❌ Cancelled.', persistentKeyboard);
-           return ctx.scene.leave();
-        }
-     }
-  },
-  // Step 4: Handle Currency Change
-  (ctx) => {
-     if (ctx.message && ctx.message.text) {
-       if (ctx.message.text === '❌ Cancel Action') return ctx.scene.leave();
-       ctx.wizard.state.currency = ctx.message.text.toUpperCase();
-       showVoiceConfirmation(ctx, true);
-       ctx.wizard.cursor = 2; // Go back to Step 3
-     }
-  }
-);
-
 const contractWizard = new Scenes.WizardScene(
   'CONTRACT_WIZARD',
   
@@ -720,7 +516,7 @@ const connectSheetScene = new Scenes.WizardScene(
   }
 );
 
-const stage = new Scenes.Stage([setupWizard, contractWizard, connectSheetScene, voiceContractWizard]);
+const stage = new Scenes.Stage([setupWizard, contractWizard, connectSheetScene]);
 
 bot.use(session()); 
 
@@ -801,44 +597,6 @@ bot.command('help', (ctx) => {
     { parse_mode: 'HTML', ...persistentKeyboard }
   );
 });
-
-
-bot.hears('🎙️ Voice Contract', async (ctx) => {
-  ctx.reply('🎙️ Please send a voice message with the contract details.\n\nExample: "Create a contract for John Doe, living at 123 Main Street. His VAT is 123, email john@doe.com. Phone +1 555-1234. Total amount 5000 and deposit 1000."');
-});
-
-bot.on('voice', async (ctx) => {
-  const loadingMsg = await ctx.reply('🎙️ Downloading and transcribing your voice message...');
-  try {
-    const { data: user, error } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
-    if (error || !user) {
-      await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '⚠️ You must set up your profile first.');
-      return ctx.scene.enter('SETUP_WIZARD');
-    }
-
-    const fileLink = await ctx.telegram.getFileLink(ctx.message.voice.file_id);
-    const audioRes = await fetch(fileLink.href);
-    const audioBuffer = await audioRes.arrayBuffer();
-
-    await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '🎙️ Extracting contract data using AI...');
-    
-    const text = await transcribeAudio(Buffer.from(audioBuffer));
-    const extractedData = await extractContractData(text);
-    
-    await ctx.telegram.deleteMessage(ctx.chat.id, loadingMsg.message_id).catch(() => {});
-    
-    // Enter the voice wizard with the extracted data
-    ctx.scene.enter('VOICE_CONTRACT_WIZARD', { 
-       contractData: extractedData || {},
-       user: user
-    });
-  } catch (error) {
-    console.error('Voice Processing Error:', error);
-    await ctx.telegram.editMessageText(ctx.chat.id, loadingMsg.message_id, undefined, '❌ Error processing voice message: ' + error.message);
-  }
-});
-
-// Avoid triggering standard text on '🎙️ Voice Contract'
 
 bot.hears('📄 My Contracts', async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
