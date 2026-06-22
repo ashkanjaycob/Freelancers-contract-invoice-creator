@@ -4,7 +4,7 @@ const { createClient } = require('@supabase/supabase-js');
 const bot = require('./bots/telegram.bot');
 const { generateContractPDF } = require('./services/pdf.services');
 const { sendSignedContractEmail } = require('./services/email.services');
-const { appendContractToSheet } = require('./services/googleSheets.services');
+const { appendContractToSheet } = require('./services/appsScript.services');
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;

@@ -2,7 +2,7 @@ const { Telegraf, Scenes, session, Markup } = require('telegraf');
 const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
 const { sendDraftEmail } = require('../services/email.services');
-const { appendContractToSheet } = require('../services/googleSheets.services');
+const { appendContractToSheet } = require('../services/appsScript.services');
 
 // Helpers
 const persistentKeyboard = Markup.keyboard([
@@ -460,14 +460,22 @@ const connectSheetScene = new Scenes.WizardScene(
   'CONNECT_SHEET_SCENE',
   async (ctx) => {
     await ctx.reply(
-      '📊 <b>Connect Google Sheet</b>\n\n' +
-      '1. Create a new Google Sheet.\n' +
-      '2. Click "Share" in the top right corner.\n' +
-      '3. Share it as an <b>Editor</b> with this email address:\n' +
-      `<code>fast-e-bot@appspot.gserviceaccount.com</code>\n` +
-      '(Wait, the exact email will be provided by the bot admin later, use the one they provide!)\n\n' +
-      'Once done, please paste the full link to your Google Sheet below:',
+      '📊 <b>Connect Google Sheet (Apps Script Method)</b>\n\n' +
+      '1. Open your Google Sheet, click <b>Extensions</b> -> <b>Apps Script</b>.\n' +
+      '2. Paste the exact code below into the editor.\n' +
+      '3. Click <b>Deploy</b> -> <b>New deployment</b>.\n' +
+      '4. Set type to <b>Web app</b>, access to <b>Anyone</b>, and click Deploy.\n' +
+      '5. Copy the <b>Web app URL</b> it gives you and paste it here!',
       { parse_mode: 'HTML', ...Markup.keyboard([['❌ Cancel Action']]).resize() }
+    );
+    await ctx.reply(
+      `<code>function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([data.date, data.status, data.clientName, data.clientEmail, data.amount, data.link]);
+  return ContentService.createTextOutput("Success");
+}</code>`,
+      { parse_mode: 'HTML' }
     );
     return ctx.wizard.next();
   },
@@ -476,8 +484,8 @@ const connectSheetScene = new Scenes.WizardScene(
     if (ctx.message.text === '❌ Cancel Action') return ctx.scene.leave();
 
     const url = ctx.message.text;
-    if (!url.includes('docs.google.com/spreadsheets')) {
-      await ctx.reply('⚠️ Please provide a valid Google Sheets URL (must contain docs.google.com/spreadsheets). Try again or press Cancel.');
+    if (!url.startsWith('https://script.google.com/')) {
+      await ctx.reply('⚠️ Invalid URL! The link must start with https://script.google.com/. Try again or press Cancel.');
       return;
     }
 
