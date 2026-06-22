@@ -673,7 +673,7 @@ bot.action(/^get_pdf_(.+)$/, async (ctx) => {
   }
 });
 
-bot.command('settings', async (ctx) => {
+const handleSettings = async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
   
   const loadingMsg = await ctx.reply('⏳ Loading your profile...');
@@ -708,19 +708,15 @@ Would you like to edit this?`;
       [Markup.button.callback('📊 Connect Google Sheet', 'connect_sheet')]
     ])
   });
-});
+};
 
 bot.action('connect_sheet', (ctx) => {
   ctx.answerCbQuery();
   ctx.scene.enter('CONNECT_SHEET_SCENE');
 });
 
-bot.hears('⚙️ Settings', async (ctx) => {
-  if (ctx.scene) ctx.scene.leave();
-  // Simulate the /settings command
-  ctx.message.text = '/settings';
-  return bot.handleUpdate(ctx.update);
-});
+bot.command('settings', handleSettings);
+bot.hears('⚙️ Settings', handleSettings);
 
 bot.action('edit_profile', async (ctx) => {
   await ctx.answerCbQuery();
