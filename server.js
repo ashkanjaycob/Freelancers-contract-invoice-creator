@@ -4,6 +4,7 @@ const { createClient } = require('@supabase/supabase-js');
 const bot = require('./bots/telegram.bot');
 const { generateContractPDF } = require('./services/pdf.services');
 const { sendSignedContractEmail } = require('./services/email.services');
+const { appendContractToSheet } = require('./services/googleSheets.services');
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -198,6 +199,23 @@ app.post('/api/sign-contract', async (req, res) => {
       employer: { name: contractData.employer_name, email: contractData.employer_email, phone: contractData.employer_phone },
       contractor: { name: contractData.contractor_name, email: contractData.contractor_email, phone: contractData.contractor_phone },
       pdfBase64: finalPdfBuffer.toString('base64')
+    }).catch(console.error);
+
+    // Sync Signed Contract to Google Sheets
+    supabase.from('users').select('google_sheet_url').eq('telegram_id', SELLER_CHAT_ID).single().then(({ data: userData }) => {
+      if (userData && userData.google_sheet_url) {
+        const today = new Date().toISOString().split('T')[0];
+        // We can't link directly to the PDF in Google Sheets without uploading it somewhere first,
+        // so we just log it as signed. If the user wants the PDF, it's in their Telegram/Email.
+        appendContractToSheet(userData.google_sheet_url, [
+          today,
+          'Signed ✅',
+          contractData.employer_name,
+          contractData.employer_email || 'N/A',
+          contractData.total_amount.toString(),
+          'Check Email/Telegram for PDF'
+        ]).catch(console.error);
+      }
     }).catch(console.error);
 
     // ۶. پاسخ موفقیت به مرورگر مشتری (Next.js)
