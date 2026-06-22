@@ -2,6 +2,7 @@ const { Telegraf, Scenes, session, Markup } = require('telegraf');
 const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
 const { sendDraftEmail } = require('../services/email.services');
+const { appendContractToSheet } = require('../services/appsScript.services');
 
 // Helpers
 const persistentKeyboard = Markup.keyboard([
@@ -434,6 +435,19 @@ const contractWizard = new Scenes.WizardScene(
       amount: dbPayload.total_amount
     }).catch(console.error);
 
+    // Sync Draft to Google Sheets if connected
+    if (user.google_sheet_url) {
+      const today = new Date().toISOString().split('T')[0];
+      appendContractToSheet(user.google_sheet_url, [
+        today,
+        'Draft 📝',
+        dbPayload.employer_name,
+        dbPayload.employer_email || 'N/A',
+        dbPayload.total_amount.toString(),
+        magicLink
+      ]).catch(console.error);
+    }
+
     return ctx.scene.leave(); 
   }
 );
@@ -442,7 +456,55 @@ const contractWizard = new Scenes.WizardScene(
 // 3. INITIALIZATION & GLOBAL HANDLERS
 // ==========================================
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
-const stage = new Scenes.Stage([setupWizard, contractWizard]);
+const connectSheetScene = new Scenes.WizardScene(
+  'CONNECT_SHEET_SCENE',
+  async (ctx) => {
+    await ctx.reply(
+      '📊 <b>Connect Google Sheet (Apps Script Method)</b>\n\n' +
+      '1. Open your Google Sheet, click <b>Extensions</b> -> <b>Apps Script</b>.\n' +
+      '2. Paste the exact code below into the editor.\n' +
+      '3. Click <b>Deploy</b> -> <b>New deployment</b>.\n' +
+      '4. Set type to <b>Web app</b>, access to <b>Anyone</b>, and click Deploy.\n' +
+      '5. Copy the <b>Web app URL</b> it gives you and paste it here!',
+      { parse_mode: 'HTML', ...Markup.keyboard([['❌ Cancel Action']]).resize() }
+    );
+    await ctx.reply(
+      `<code>function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([data.date, data.status, data.clientName, data.clientEmail, data.amount, data.link]);
+  return ContentService.createTextOutput("Success");
+}</code>`,
+      { parse_mode: 'HTML' }
+    );
+    return ctx.wizard.next();
+  },
+  async (ctx) => {
+    if (!ctx.message || !ctx.message.text) return;
+    if (ctx.message.text === '❌ Cancel Action') return ctx.scene.leave();
+
+    const url = ctx.message.text;
+    if (!url.startsWith('https://script.google.com/')) {
+      await ctx.reply('⚠️ Invalid URL! The link must start with https://script.google.com/. Try again or press Cancel.');
+      return;
+    }
+
+    const { error } = await supabase
+      .from('users')
+      .update({ google_sheet_url: url })
+      .eq('telegram_id', ctx.chat.id);
+
+    if (error) {
+      console.error('Failed to update google sheet url:', error);
+      await ctx.reply('❌ Failed to save. Please try again later.', persistentKeyboard);
+    } else {
+      await ctx.reply('✅ Successfully connected! Your drafts and signed contracts will now automatically sync to this sheet.', persistentKeyboard);
+    }
+    return ctx.scene.leave();
+  }
+);
+
+const stage = new Scenes.Stage([setupWizard, contractWizard, editProfileScene, connectSheetScene]);
 
 bot.use(session()); 
 
@@ -623,15 +685,22 @@ bot.command('settings', async (ctx) => {
 <b>Country:</b> ${data.country_name}
 <b>Currency:</b> ${data.default_currency}
 <b>Service Description:</b> ${data.default_service}
+<b>Google Sheet Sync:</b> ${data.google_sheet_url ? '✅ Connected' : '❌ Not Connected'}
 
 Would you like to edit this?`;
 
   ctx.reply(profileText, {
     parse_mode: 'HTML',
     ...Markup.inlineKeyboard([
-      [Markup.button.callback('✏️ Edit Profile', 'edit_profile')]
+      [Markup.button.callback('✏️ Edit Profile', 'edit_profile')],
+      [Markup.button.callback('📊 Connect Google Sheet', 'connect_sheet')]
     ])
   });
+});
+
+bot.action('connect_sheet', (ctx) => {
+  ctx.answerCbQuery();
+  ctx.scene.enter('CONNECT_SHEET_SCENE');
 });
 
 bot.hears('⚙️ Settings', async (ctx) => {
