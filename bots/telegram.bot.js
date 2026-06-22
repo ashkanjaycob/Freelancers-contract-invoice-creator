@@ -234,7 +234,7 @@ const contractWizard = new Scenes.WizardScene(
     const targetParty = user.role === 'employer' ? 'Contractor' : 'Client';
     ctx.wizard.state.targetParty = targetParty;
     
-    ctx.reply(`📝 New Contract Started.\n\n[Step 1 of 8] Please enter the ${targetParty}'s Full Name:`, persistentKeyboard);
+    ctx.reply(`📝 New Contract Started.\n\n💡 <b>Tip:</b> You can use the microphone icon on your smartphone's keyboard to speak your answers instead of typing them!\n\n[Step 1 of 8] Please enter the ${targetParty}'s Full Name:`, { parse_mode: 'HTML', ...persistentKeyboard });
     return ctx.wizard.next();
   },
 
