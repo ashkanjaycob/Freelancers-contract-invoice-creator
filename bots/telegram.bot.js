@@ -402,9 +402,10 @@ const contractWizard = new Scenes.WizardScene(
     }
 
     const contractId = savedData && savedData[0] ? savedData[0].id : null;
-    
+    let pdfBase64 = null;
     try {
       const pdfBuffer = await generateContractPDF(dbPayload);
+      pdfBase64 = pdfBuffer.toString('base64');
       await stopLoadingAnimation(ctx, anim);
       await ctx.replyWithDocument(
         { source: pdfBuffer, filename: `Contract_${dbPayload.employer_name.replace(/\s+/g, '_')}.pdf` },
@@ -435,7 +436,7 @@ const contractWizard = new Scenes.WizardScene(
       amount: dbPayload.total_amount
     }).catch(console.error);
 
-    // Sync Draft to Google Sheets if connected
+    // Sync Draft to Google Sheets and Drive if connected
     if (user.google_sheet_url) {
       const today = new Date().toISOString().split('T')[0];
       appendContractToSheet(user.google_sheet_url, [
@@ -445,7 +446,7 @@ const contractWizard = new Scenes.WizardScene(
         dbPayload.employer_email || 'N/A',
         dbPayload.total_amount.toString(),
         magicLink
-      ]).catch(console.error);
+      ], pdfBase64).catch(console.error);
     }
 
     return ctx.scene.leave(); 
@@ -470,10 +471,21 @@ const connectSheetScene = new Scenes.WizardScene(
     );
     await ctx.reply(
       `<code>function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var data = JSON.parse(e.postData.contents);
-  sheet.appendRow([data.date, data.status, data.clientName, data.clientEmail, data.amount, data.link]);
-  return ContentService.createTextOutput("Success");
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var sheetUrl = "Check Email/Telegram";
+    if (data.pdfBase64) {
+      var decoded = Utilities.base64Decode(data.pdfBase64);
+      var blob = Utilities.newBlob(decoded, 'application/pdf', 'Contract_' + data.clientName.replace(/\\s+/g, '_') + '_' + data.status.substring(0,5) + '.pdf');
+      var file = DriveApp.createFile(blob);
+      sheetUrl = file.getUrl();
+    }
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    sheet.appendRow([data.date, data.status, data.clientName, data.clientEmail, data.amount, sheetUrl, data.link]);
+    return ContentService.createTextOutput("Success");
+  } catch (error) {
+    return ContentService.createTextOutput("Error: " + error.toString());
+  }
 }</code>`,
       { parse_mode: 'HTML' }
     );

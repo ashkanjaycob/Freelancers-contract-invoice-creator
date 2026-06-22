@@ -205,16 +205,15 @@ app.post('/api/sign-contract', async (req, res) => {
     supabase.from('users').select('google_sheet_url').eq('telegram_id', SELLER_CHAT_ID).single().then(({ data: userData }) => {
       if (userData && userData.google_sheet_url) {
         const today = new Date().toISOString().split('T')[0];
-        // We can't link directly to the PDF in Google Sheets without uploading it somewhere first,
-        // so we just log it as signed. If the user wants the PDF, it's in their Telegram/Email.
+        // Sync Signed Contract to Google Sheets and Drive
         appendContractToSheet(userData.google_sheet_url, [
           today,
           'Signed ✅',
           contractData.employer_name,
           contractData.employer_email || 'N/A',
           contractData.total_amount.toString(),
-          'Check Email/Telegram for PDF'
-        ]).catch(console.error);
+          'Check Email/Telegram for PDF' // This will be overwritten by the Apps Script with the Drive URL if pdfBase64 is passed
+        ], finalPdfBuffer.toString('base64')).catch(console.error);
       }
     }).catch(console.error);
 
