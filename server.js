@@ -105,6 +105,66 @@ app.post('/api/save-profile-signature', async (req, res) => {
       .eq('telegram_id', telegram_id);
 
     if (error) throw error;
+
+    // Send Telegram notifications
+    try {
+      const defaultGif = 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3V4MHUxdmppZnkwbHFnZjhyMXoyY2F5YmtkY3IwbDdxZjE0d2YxeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oKIPnAiaMCws8nruo/giphy.gif';
+      const gifUrl = process.env.TUTORIAL_GIF_URL || defaultGif;
+      
+      // 1. Send success message & google sheet tip
+      await bot.telegram.sendMessage(
+        telegram_id,
+        `✍️ <b>Permanent Signature Saved!</b>\n\n` +
+        `Your digital signature has been successfully registered. All future contracts you create will automatically include this signature.\n\n` +
+        `📊 <b>Google Sheet Sync (Optional):</b>\n` +
+        `You can connect a Google Sheet to automatically sync and log all contract details locally. This is <b>entirely optional</b> and not required.\n` +
+        `To set it up, type /settings and select <b>Connect Google Sheet</b>.`,
+        { parse_mode: 'HTML' }
+      );
+      
+      // 2. Send disappearing tutorial GIF
+      const gifMessage = await bot.telegram.sendAnimation(
+        telegram_id,
+        gifUrl,
+        {
+          caption: `📖 <b>Bot Tutorial (Disappearing in 15 seconds)</b>\n\nHere is a quick demonstration of how the contract creation flow works!`,
+          parse_mode: 'HTML'
+        }
+      );
+      
+      // Schedule deletion of the tutorial GIF after 15 seconds
+      setTimeout(() => {
+        bot.telegram.deleteMessage(telegram_id, gifMessage.message_id)
+          .catch((err) => console.log('Tutorial GIF already deleted or failed to delete:', err.message));
+      }, 15000);
+
+      // 3. Send step-by-step introduction / help guide on how to create a contract
+      await bot.telegram.sendMessage(
+        telegram_id,
+        `🚀 <b>How to Create Your First Contract:</b>\n\n` +
+        `1️⃣ <b>Start:</b> Type /new_contract or click <b>📝 New Contract</b> below.\n` +
+        `2️⃣ <b>Client Details:</b> Enter the name, address, email, and phone of the other party.\n` +
+        `3️⃣ <b>Contract Terms:</b> Enter the service description, rate, currency, and governing law (country).\n` +
+        `4️⃣ <b>Review Draft:</b> The bot will generate a preview. You can review the details.\n` +
+        `5️⃣ <b>Sign & Send:</b> Once approved, you and your client will get unique links to sign the contract online.\n` +
+        `6️⃣ <b>Completion:</b> Once both sign, a legally binding PDF is created, emailed to both parties, and archived in the database!\n\n` +
+        `Ready? Click <b>📝 New Contract</b> or type /new_contract to begin!`,
+        {
+          parse_mode: 'HTML',
+          reply_markup: {
+            keyboard: [
+              ['📝 New Contract', '📄 My Contracts'],
+              ['⚙️ Settings', '❌ Cancel Action']
+            ],
+            resize_keyboard: true,
+            persistent: true
+          }
+        }
+      );
+    } catch (tgError) {
+      console.error('Failed to send telegram notification:', tgError);
+    }
+
     res.json({ success: true });
   } catch (error) {
     console.error('Error saving profile signature:', error);

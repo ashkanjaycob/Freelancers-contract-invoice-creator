@@ -60,7 +60,7 @@ const setupWizard = new Scenes.WizardScene(
       const role = ctx.callbackQuery.data === 'role_employer' ? 'employer' : 'contractor';
       ctx.wizard.state.userData.role = role;
       await ctx.answerCbQuery();
-      ctx.reply('1️⃣ Please enter your Full Name or Company Name:');
+      ctx.reply('1️⃣ Please enter your Full Name or Registered Company Name:\n\n💡 <i>Example: John Doe, or Acme Corp LLC</i>', { parse_mode: 'HTML' });
       return ctx.wizard.next();
     } else {
       ctx.reply('Please use the buttons to select your role.');
@@ -72,7 +72,7 @@ const setupWizard = new Scenes.WizardScene(
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid name. Try again:');
     ctx.wizard.state.userData.full_name = ctx.message.text.trim();
-    ctx.reply('2️⃣ Please enter your full physical Address:');
+    ctx.reply('2️⃣ Please enter your full physical Address:\n\n💡 <i>Format: Street, City, State/Province, Postal Code, Country\nExample: 123 Main Street, Suite 4B, New York, NY 10001, USA</i>', { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -80,7 +80,7 @@ const setupWizard = new Scenes.WizardScene(
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid address. Try again:');
     ctx.wizard.state.userData.address = ctx.message.text.trim();
-    ctx.reply('3️⃣ Please enter your VAT / Tax ID Number (or National ID if N/A):');
+    ctx.reply('3️⃣ Please enter your VAT / Tax ID Number, Business Registration, or National ID:\n\n💡 <i>Example: VAT EU123456789, EIN 12-3456789, or ID 987654321</i>', { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -88,7 +88,7 @@ const setupWizard = new Scenes.WizardScene(
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Try again:');
     ctx.wizard.state.userData.vat_id = ctx.message.text.trim();
-    ctx.reply('4️⃣ Please enter your Email Address:');
+    ctx.reply('4️⃣ Please enter your Email Address:\n\n💡 <i>Example: name@company.com</i>', { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -115,10 +115,10 @@ const setupWizard = new Scenes.WizardScene(
       await ctx.answerCbQuery();
       if (code === 'manual') {
         ctx.wizard.state.userData.phone_prefix = '';
-        ctx.reply('Please enter your full phone number including the country code (e.g. +33 612345678):');
+        ctx.reply('Please enter your full phone number including the country code:\n\n💡 <i>Example: +33 612345678</i>', { parse_mode: 'HTML' });
       } else {
         ctx.wizard.state.userData.phone_prefix = code;
-        ctx.reply(`You selected ${code}. Now enter the rest of your phone number:`);
+        ctx.reply(`You selected ${code}. Now enter the rest of your phone number:\n\n💡 <i>Example: 612345678 (do not repeat the country code)</i>`, { parse_mode: 'HTML' });
       }
       return ctx.wizard.next();
     } else {
@@ -138,7 +138,7 @@ const setupWizard = new Scenes.WizardScene(
     }
     
     ctx.wizard.state.userData.phone = (prefix + ' ' + rawPhone).trim();
-    ctx.reply('6️⃣ What is your Country? (This sets the Governing Law in the contract):');
+    ctx.reply('6️⃣ What is your Country? (This sets the Governing Law in the contract):\n\n💡 <i>Example: United States, France, Germany, or United Arab Emirates</i>', { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -162,7 +162,7 @@ const setupWizard = new Scenes.WizardScene(
       const curr = ctx.callbackQuery.data.replace('curr_', '');
       ctx.wizard.state.userData.default_currency = curr;
       await ctx.answerCbQuery();
-      ctx.reply('8️⃣ Enter the general description of services you provide (e.g. "Web Development & Design Services"):');
+      ctx.reply('8️⃣ Enter the general description of services you provide:\n\n💡 <i>Example: Web Development & Mobile App Design Services, or Consulting & Marketing Strategy</i>', { parse_mode: 'HTML' });
       return ctx.wizard.next();
     } else {
       ctx.reply('Please use the buttons to select a currency.');
@@ -234,7 +234,7 @@ const contractWizard = new Scenes.WizardScene(
     const targetParty = user.role === 'employer' ? 'Contractor' : 'Client';
     ctx.wizard.state.targetParty = targetParty;
     
-    ctx.reply(`📝 New Contract Started.\n\n💡 <b>Tip:</b> You can use the microphone icon on your smartphone's keyboard to speak your answers instead of typing them!\n\n[Step 1 of 8] Please enter the ${targetParty}'s Full Name:`, { parse_mode: 'HTML', ...persistentKeyboard });
+    ctx.reply(`📝 New Contract Started.\n\n💡 <b>Tip:</b> You can use the microphone icon on your smartphone's keyboard to speak your answers instead of typing them!\n\n[Step 1 of 8] Please enter the ${targetParty}'s Full Name or Registered Company Name:\n\n💡 <i>Example: Jane Smith, or Globex Corporation</i>`, { parse_mode: 'HTML', ...persistentKeyboard });
     return ctx.wizard.next();
   },
 
@@ -242,7 +242,7 @@ const contractWizard = new Scenes.WizardScene(
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid name. Please type a valid name (at least 2 characters) or press "❌ Cancel Action".');
     ctx.wizard.state.contractData.other_name = ctx.message.text.trim();
-    ctx.reply(`[Step 2 of 8] Enter the ${ctx.wizard.state.targetParty}'s Full Address:`);
+    ctx.reply(`[Step 2 of 8] Enter the ${ctx.wizard.state.targetParty}'s Full Address:\n\n💡 <i>Format: Street, City, State/Province, Postal Code, Country\nExample: 456 Oak Avenue, London, EC1A 1BB, United Kingdom</i>`, { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -250,7 +250,7 @@ const contractWizard = new Scenes.WizardScene(
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid address. Please type a valid address or press "❌ Cancel Action".');
     ctx.wizard.state.contractData.other_address = ctx.message.text.trim();
-    ctx.reply(`[Step 3 of 8] Enter the ${ctx.wizard.state.targetParty}'s VAT / Tax ID Number:`);
+    ctx.reply(`[Step 3 of 8] Enter the ${ctx.wizard.state.targetParty}'s VAT / Tax ID, Business Registration, or National ID:\n\n💡 <i>Example: VAT GB123456789, or write "N/A" if they do not have one</i>`, { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -258,7 +258,7 @@ const contractWizard = new Scenes.WizardScene(
   (ctx) => {
     if (!ctx.message || !ctx.message.text || !isValidString(ctx.message.text)) return ctx.reply('❌ Invalid ID. Please type a valid ID or press "❌ Cancel Action".');
     ctx.wizard.state.contractData.other_vat = ctx.message.text.trim();
-    ctx.reply(`[Step 4 of 8] Enter the ${ctx.wizard.state.targetParty}'s Email Address:`);
+    ctx.reply(`[Step 4 of 8] Enter the ${ctx.wizard.state.targetParty}'s Email Address:\n\n💡 <i>Example: client@example.com (Make sure this is correct, as they will receive the contract here)</i>`, { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -285,10 +285,10 @@ const contractWizard = new Scenes.WizardScene(
       await ctx.answerCbQuery();
       if (code === 'manual') {
         ctx.wizard.state.contractData.other_phone_prefix = '';
-        ctx.reply(`[Step 6 of 8] Please enter the ${ctx.wizard.state.targetParty}'s full phone number including the country code:`);
+        ctx.reply(`[Step 6 of 8] Please enter the ${ctx.wizard.state.targetParty}'s full phone number including the country code:\n\n💡 <i>Example: +44 7123456789</i>`, { parse_mode: 'HTML' });
       } else {
         ctx.wizard.state.contractData.other_phone_prefix = code;
-        ctx.reply(`[Step 6 of 8] Selected ${code}. Now enter the rest of the ${ctx.wizard.state.targetParty}'s phone number:`);
+        ctx.reply(`[Step 6 of 8] Selected ${code}. Now enter the rest of the ${ctx.wizard.state.targetParty}'s phone number:\n\n💡 <i>Example: 712345678 (do not repeat the country code)</i>`, { parse_mode: 'HTML' });
       }
       return ctx.wizard.next();
     } else {
@@ -310,7 +310,7 @@ const contractWizard = new Scenes.WizardScene(
     ctx.wizard.state.contractData.other_phone = (prefix + ' ' + rawPhone).trim();
     
     const curr = ctx.wizard.state.user.default_currency;
-    ctx.reply(`[Step 7 of 8] Enter the Total Contract Amount (in numbers, ${curr}):`);
+    ctx.reply(`[Step 7 of 8] Enter the Total Contract Amount (in numbers, ${curr}):\n\n💡 <i>Example: 1500, or 250.50 (numbers only, no symbols)</i>`, { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 
@@ -324,7 +324,7 @@ const contractWizard = new Scenes.WizardScene(
 
     const curr = ctx.wizard.state.user.default_currency;
     ctx.wizard.state.contractData.total_amount = amount;
-    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n[Step 8 of 8] Enter the Deposit Amount paid upfront:`);
+    ctx.reply(`✅ Total: ${formatCurrency(amount, curr)}\n\n[Step 8 of 8] Enter the Deposit Amount paid upfront:\n\n💡 <i>Example: 500, or 0 (if no deposit is paid upfront)</i>`, { parse_mode: 'HTML' });
     return ctx.wizard.next();
   },
 

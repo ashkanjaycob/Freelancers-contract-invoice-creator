@@ -233,6 +233,20 @@ function SignatureForm() {
             </button>
           </div>
 
+          <div className="mt-8 pt-4 border-t border-gray-100 text-center">
+            <p className="text-xs text-gray-400">
+              Powered by{' '}
+              <a
+                href="https://t.me/FastEContractBot"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-500 font-semibold hover:underline"
+              >
+                Fast-E-Contract Bot
+              </a>
+            </p>
+          </div>
+
         </div>
       </div>
     </>

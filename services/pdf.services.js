@@ -131,6 +131,9 @@ async function generateContractPDF(data) {
         </div>
       </div>
       ${data.security_log ? `<div style="font-size: 10px; color: gray; margin-top: 20px; text-align: center;">Document Finalized by IP: ${data.security_log.ip} | Time: ${data.security_log.timestamp}</div>` : ''}
+      <div style="font-size: 10px; color: #7f8c8d; margin-top: 40px; text-align: center; border-top: 1px dashed #bdc3c7; padding-top: 10px;">
+        Generated &amp; Secured via Fast-E-Contract Telegram Bot (@FastEContractBot)
+      </div>
     </body>
     </html>
   `;
