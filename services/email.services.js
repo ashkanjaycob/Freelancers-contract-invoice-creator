@@ -27,7 +27,7 @@ const sendDraftEmail = async ({ magicLink, employer, contractor, amount }) => {
   if (!transporter) return false;
 
   const mailOptions = {
-    from: `"${contractor.name} via Fast-E" <${process.env.EMAIL_USER}>`,
+    from: `"${contractor.name} via Fast-E-Contract" <${process.env.EMAIL_USER}>`,
     to: employer.email,
     cc: contractor.email,
     subject: `Action Required: New Contract from ${contractor.name}`,
@@ -64,7 +64,7 @@ const sendSignedContractEmail = async ({ employer, contractor, pdfBase64 }) => {
   if (!transporter) return false;
 
   const mailOptions = {
-    from: `"${contractor.name} via Fast-E" <${process.env.EMAIL_USER}>`,
+    from: `"${contractor.name} via Fast-E-Contract" <${process.env.EMAIL_USER}>`,
     to: employer.email,
     cc: contractor.email,
     subject: `✅ Contract Finalized: ${employer.name} & ${contractor.name}`,
