@@ -90,7 +90,8 @@ function ContractForm() {
     setErrorMessage('');
 
     try {
-      const response = await fetch('/api/create-contract-webapp', {
+      const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+      const response = await fetch(`${API_URL}/api/create-contract-webapp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ telegram_id: telegramId, ...formData })

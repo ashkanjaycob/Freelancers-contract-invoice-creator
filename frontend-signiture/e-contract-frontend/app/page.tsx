@@ -24,6 +24,7 @@ function SignatureForm() {
       .catch(err => console.error('Error fetching IP:', err));
 
     // 2. Check Contract Status
+    const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
     if (profileId) {
       setSubmitStatus('idle'); // Skip contract check for profile mode
       return;
@@ -33,7 +34,7 @@ function SignatureForm() {
       setSubmitStatus('idle');
       return;
     }
-    fetch(`/api/contract/${contractId}/status`)
+    fetch(`${API_URL}/api/contract/${contractId}/status`)
       .then(res => res.json())
       .then(data => {
         if (data.status === 'Signed') {
@@ -46,7 +47,7 @@ function SignatureForm() {
         console.error('Error fetching status:', err);
         setSubmitStatus('idle');
       });
-  }, [contractId]);
+  }, [contractId, profileId]);
 
   const clearSignature = () => {
     sigCanvas.current.clear();
@@ -83,14 +84,16 @@ function SignatureForm() {
 
     try {
       let response;
+      const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+      
       if (profileId) {
-        response = await fetch('/api/save-profile-signature', {
+        response = await fetch(`${API_URL}/api/save-profile-signature`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ telegram_id: profileId, signature: signatureBase64 })
         });
       } else {
-        response = await fetch('/api/sign-contract', {
+        response = await fetch(`${API_URL}/api/sign-contract`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)

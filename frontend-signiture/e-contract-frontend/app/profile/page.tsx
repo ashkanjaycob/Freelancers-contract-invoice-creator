@@ -37,8 +37,9 @@ function ProfileForm() {
       }
     }
 
+    const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
     if (tid) {
-      fetch(`/api/profile/${tid}`)
+      fetch(`${API_URL}/api/profile/${tid}`)
         .then(res => res.json())
         .then(data => {
           if (data.profile) {
@@ -101,7 +102,8 @@ function ProfileForm() {
     setErrorMessage('');
 
     try {
-      const response = await fetch('/api/save-profile-webapp', {
+      const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+      const response = await fetch(`${API_URL}/api/save-profile-webapp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ telegram_id: telegramId, ...formData })
