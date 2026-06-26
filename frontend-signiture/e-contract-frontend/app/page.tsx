@@ -24,7 +24,7 @@ function SignatureForm() {
       .catch(err => console.error('Error fetching IP:', err));
 
     // 2. Check Contract Status
-    const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+    const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
     if (profileId) {
       setSubmitStatus('idle'); // Skip contract check for profile mode
       return;
@@ -84,7 +84,7 @@ function SignatureForm() {
 
     try {
       let response;
-      const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+      const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
       
       if (profileId) {
         response = await fetch(`${API_URL}/api/save-profile-signature`, {

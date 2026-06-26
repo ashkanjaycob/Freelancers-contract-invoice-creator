@@ -90,7 +90,7 @@ function ContractForm() {
     setErrorMessage('');
 
     try {
-      const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+      const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
       const response = await fetch(`${API_URL}/api/create-contract-webapp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

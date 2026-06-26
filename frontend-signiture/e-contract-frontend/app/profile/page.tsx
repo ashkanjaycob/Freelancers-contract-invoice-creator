@@ -37,7 +37,7 @@ function ProfileForm() {
       }
     }
 
-    const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+    const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
     if (tid) {
       fetch(`${API_URL}/api/profile/${tid}`)
         .then(res => res.json())
@@ -102,7 +102,7 @@ function ProfileForm() {
     setErrorMessage('');
 
     try {
-      const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || '';
+      const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
       const response = await fetch(`${API_URL}/api/save-profile-webapp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
