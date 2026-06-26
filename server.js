@@ -3,8 +3,9 @@ const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
 const bot = require('./bots/telegram.bot');
 const { generateContractPDF } = require('./services/pdf.services');
-const { sendSignedContractEmail } = require('./services/email.services');
+const { sendSignedContractEmail, sendDraftEmail } = require('./services/email.services');
 const { appendContractToSheet } = require('./services/appsScript.services');
+const { getFrontendUrl } = require('./services/frontendUrl.service');
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -47,6 +48,26 @@ app.get('/api/contract/:id/status', async (req, res) => {
 
     res.json({ status: data.status });
   } catch (error) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Endpoint to fetch user profile
+app.get('/api/profile/:id', async (req, res) => {
+  const telegramId = req.params.id;
+  if (!telegramId) return res.status(400).json({ error: 'Missing telegram ID' });
+
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('telegram_id', telegramId)
+      .single();
+
+    if (error && error.code !== 'PGRST116') throw error;
+    res.json({ profile: data || null });
+  } catch (error) {
+    console.error('Error fetching profile:', error);
     res.status(500).json({ error: 'Server error' });
   }
 });
@@ -108,7 +129,8 @@ app.post('/api/save-profile-signature', async (req, res) => {
 
     // Send Telegram notifications
     try {
-      const defaultGif = 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3V4MHUxdmppZnkwbHFnZjhyMXoyY2F5YmtkY3IwbDdxZjE0d2YxeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oKIPnAiaMCws8nruo/giphy.gif';
+      // Use a direct reliable test GIF for tutorial
+      const defaultGif = 'https://media3.giphy.com/media/3oKIPnAiaMCws8nruo/giphy.gif';
       const gifUrl = process.env.TUTORIAL_GIF_URL || defaultGif;
       
       // 1. Send success message & google sheet tip
@@ -168,6 +190,177 @@ app.post('/api/save-profile-signature', async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error saving profile signature:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Endpoint to save profile from Web App
+app.post('/api/save-profile-webapp', async (req, res) => {
+  const { telegram_id, role, full_name, address, vat_id, email, phone, country_name, default_currency, default_service } = req.body;
+
+  if (!telegram_id || !full_name) {
+    return res.status(400).json({ error: 'Missing information' });
+  }
+
+  try {
+    const dbData = { telegram_id, role, full_name, address, vat_id, email, phone, country_name, default_currency, default_service };
+
+    const { error } = await supabase
+      .from('users')
+      .upsert([dbData], { onConflict: 'telegram_id' });
+
+    if (error) throw error;
+
+    // Trigger the telegram notification to draw signature if no signature exists
+    const { data: user } = await supabase.from('users').select('signature').eq('telegram_id', telegram_id).single();
+    
+    if (!user?.signature) {
+      const frontendUrl = getFrontendUrl();
+      const sigLink = `${frontendUrl}/?profile_id=${telegram_id}`;
+      
+      await bot.telegram.sendMessage(
+        telegram_id,
+        `✅ Profile saved successfully!\n\n` +
+        `To make your contracts legally binding, please draw your permanent digital signature once:\n\n` +
+        `🔗 <a href="${sigLink}"><b>Draw Your Signature</b></a>\n\n` +
+        `Once you've signed, you never have to do this again! Type /new_contract to begin.`,
+        { parse_mode: 'HTML' }
+      ).catch(err => console.error('Error sending sig message:', err));
+    } else {
+      await bot.telegram.sendMessage(
+        telegram_id,
+        `✅ Profile updated successfully! Type /new_contract to begin.`,
+        { parse_mode: 'HTML' }
+      ).catch(err => console.error('Error sending profile update message:', err));
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error saving profile webapp:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Endpoint to create contract from Web App
+app.post('/api/create-contract-webapp', async (req, res) => {
+  const { 
+    telegram_id, other_name, other_address, other_vat, other_email, other_phone,
+    total_amount, deposit_amount, service_description, currency, country_name
+  } = req.body;
+
+  if (!telegram_id || !other_name || !total_amount) {
+    return res.status(400).json({ error: 'Missing information' });
+  }
+
+  try {
+    const { data: user, error: userError } = await supabase.from('users').select('*').eq('telegram_id', telegram_id).single();
+    
+    if (userError || !user) {
+      return res.status(400).json({ error: 'User profile not found' });
+    }
+
+    const tAmount = Number(total_amount);
+    const dAmount = Number(deposit_amount);
+    const rAmount = tAmount - dAmount;
+
+    let dbPayload = {
+      total_amount: tAmount,
+      deposit_amount: dAmount,
+      remaining_amount: rAmount,
+      service_description,
+      currency,
+      country_name,
+      status: 'Pending',
+      payment_ref_number: String(telegram_id),
+      applied_template: user.custom_template || null
+    };
+
+    if (user.role === 'employer') {
+      dbPayload.employer_name = user.full_name;
+      dbPayload.employer_address = user.address;
+      dbPayload.employer_vat_id = user.vat_id;
+      dbPayload.employer_email = user.email;
+      dbPayload.employer_phone = user.phone;
+      dbPayload.employer_signature = user.signature || null;
+      
+      dbPayload.contractor_name = other_name;
+      dbPayload.contractor_address = other_address;
+      dbPayload.contractor_vat_id = other_vat;
+      dbPayload.contractor_email = other_email;
+      dbPayload.contractor_phone = other_phone;
+    } else {
+      dbPayload.contractor_name = user.full_name;
+      dbPayload.contractor_address = user.address;
+      dbPayload.contractor_vat_id = user.vat_id;
+      dbPayload.contractor_email = user.email;
+      dbPayload.contractor_phone = user.phone;
+      dbPayload.contractor_signature = user.signature || null;
+      
+      dbPayload.employer_name = other_name;
+      dbPayload.employer_address = other_address;
+      dbPayload.employer_vat_id = other_vat;
+      dbPayload.employer_email = other_email;
+      dbPayload.employer_phone = other_phone;
+    }
+
+    const { data: savedData, error: dbError } = await supabase.from('contracts').insert([dbPayload]).select();
+
+    if (dbError) throw dbError;
+
+    const contractId = savedData && savedData[0] ? savedData[0].id : null;
+    let pdfBase64 = null;
+    
+    const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
+
+    try {
+      const pdfBuffer = await generateContractPDF(dbPayload);
+      pdfBase64 = pdfBuffer.toString('base64');
+      await bot.telegram.sendDocument(
+        telegram_id,
+        { source: pdfBuffer, filename: `Contract_${dbPayload.employer_name.replace(/\s+/g, '_')}.pdf` },
+        { caption: `📄 Your contract draft is ready!\n\nEmployer: ${dbPayload.employer_name}\nContractor: ${dbPayload.contractor_name}\nTotal Amount: ${formatCurrency(tAmount, currency)}\nRemaining Amount: ${formatCurrency(rAmount, currency)}` }
+      );
+    } catch (pdfError) {
+      console.error('PDF Error in webapp:', pdfError);
+      await bot.telegram.sendMessage(telegram_id, `⚠️ Database saved but PDF failed: ${pdfError.message}`);
+    }
+
+    const frontendUrl = getFrontendUrl();
+    const magicLink = `${frontendUrl}/?id=${contractId}`; 
+
+    await bot.telegram.sendMessage(
+      telegram_id,
+      `✅ Contract creation completed!\n\n` +
+      `🔗 <a href="${magicLink}"><b>Open Signature Page</b></a>\n\n` +
+      `Forward this link to the other party to sign.\n` +
+      `Raw link:\n<code>${magicLink}</code>`,
+      { parse_mode: 'HTML' }
+    );
+
+    // Send draft email
+    sendDraftEmail({
+      magicLink: magicLink,
+      employer: { name: dbPayload.employer_name, email: dbPayload.employer_email, phone: dbPayload.employer_phone },
+      contractor: { name: dbPayload.contractor_name, email: dbPayload.contractor_email, phone: dbPayload.contractor_phone },
+      amount: dbPayload.total_amount
+    }).catch(console.error);
+
+    // Sync Draft to Google Sheets
+    if (user.google_sheet_url) {
+      const today = new Date().toISOString().split('T')[0];
+      appendContractToSheet(user.google_sheet_url, [
+        today,
+        'Draft 📝',
+        dbPayload.employer_name,
+        dbPayload.employer_email || 'N/A',
+        dbPayload.total_amount.toString(),
+        magicLink
+      ], pdfBase64).catch(console.error);
+    }
+
+    res.json({ success: true, contractId });
+  } catch (error) {
+    console.error('Error creating contract webapp:', error);
     res.status(500).json({ error: 'Server error' });
   }
 });

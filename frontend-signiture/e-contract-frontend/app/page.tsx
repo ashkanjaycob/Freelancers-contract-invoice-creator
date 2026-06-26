@@ -33,7 +33,7 @@ function SignatureForm() {
       setSubmitStatus('idle');
       return;
     }
-    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/contract/${contractId}/status`)
+    fetch(`/api/contract/${contractId}/status`)
       .then(res => res.json())
       .then(data => {
         if (data.status === 'Signed') {
@@ -84,13 +84,13 @@ function SignatureForm() {
     try {
       let response;
       if (profileId) {
-        response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/save-profile-signature`, {
+        response = await fetch('/api/save-profile-signature', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ telegram_id: profileId, signature: signatureBase64 })
         });
       } else {
-        response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3000'}/api/sign-contract`, {
+        response = await fetch('/api/sign-contract', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
