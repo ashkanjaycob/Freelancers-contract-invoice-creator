@@ -238,6 +238,8 @@ const handleNewContract = async (ctx) => {
   const frontendUrl = getFrontendUrl();
   const webAppUrl = `${frontendUrl}/contract?id=${ctx.chat.id}`;
   
+  console.log(`[BOT] User ${ctx.chat.id} triggered new_contract. URL: ${webAppUrl}`);
+  
   ctx.reply('📝 <b>Create New Contract</b>\n\nClick the button below to open the secure form and enter the contract details.', {
     parse_mode: 'HTML',
     reply_markup: {
