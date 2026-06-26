@@ -1,4 +1,25 @@
 require('dotenv').config();
+// --- LIVE LOGGING INTERCEPTOR ---
+global.liveLogs = [];
+const originalLog = console.log;
+const originalError = console.error;
+
+function captureLog(type, args) {
+  const msg = args.map(a => (typeof a === 'object' ? JSON.stringify(a) : a)).join(' ');
+  global.liveLogs.push(`[${new Date().toISOString()}] [${type}] ${msg}`);
+  if (global.liveLogs.length > 500) global.liveLogs.shift();
+}
+
+console.log = function(...args) {
+  captureLog('INFO', args);
+  originalLog.apply(console, args);
+};
+console.error = function(...args) {
+  captureLog('ERROR', args);
+  originalError.apply(console, args);
+};
+// --------------------------------
+
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
 const bot = require('./bots/telegram.bot');
@@ -481,7 +502,14 @@ app.post('/api/sign-contract', async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
-  app.listen(PORT, () => {
+// --- ADMIN ENDPOINT ---
+app.get('/api/admin/logs', (req, res) => {
+  if (req.query.secret !== 'fastcontract') return res.status(403).send('Forbidden');
+  res.json({ logs: global.liveLogs });
+});
+
+// Start Server
+app.listen(PORT, () => {
     console.log(`🚀 Server is running on port ${PORT}`);
   });
 }
