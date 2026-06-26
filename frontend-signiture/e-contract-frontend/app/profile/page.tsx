@@ -1,0 +1,238 @@
+'use client';
+import React, { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+
+function ProfileForm() {
+  const searchParams = useSearchParams();
+  const [telegramId, setTelegramId] = useState<string | null>(searchParams.get('id'));
+  
+  const [formData, setFormData] = useState({
+    role: 'employer',
+    full_name: '',
+    address: '',
+    vat_id: '',
+    email: '',
+    phone: '',
+    country_name: '',
+    default_currency: 'USD',
+    default_service: ''
+  });
+
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    // Try to get the user ID from Telegram Web App context if available
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tg = (window as any).Telegram?.WebApp;
+    let tid = searchParams.get('id');
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initDataUnsafe?.user?.id) {
+        tid = tg.initDataUnsafe.user.id.toString();
+        setTelegramId(tid);
+      }
+    }
+
+    if (tid) {
+      fetch(`/api/profile/${tid}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.profile) {
+            setFormData({
+              role: data.profile.role || 'employer',
+              full_name: data.profile.full_name || '',
+              address: data.profile.address || '',
+              vat_id: data.profile.vat_id || '',
+              email: data.profile.email || '',
+              phone: data.profile.phone || '',
+              country_name: data.profile.country_name || '',
+              default_currency: data.profile.default_currency || 'USD',
+              default_service: data.profile.default_service || ''
+            });
+          }
+        })
+        .catch(console.error);
+    }
+  }, [searchParams]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!telegramId) {
+      setErrorMessage('Missing Telegram ID. Please open this form inside the Telegram bot.');
+      setStatus('error');
+      return;
+    }
+
+    // Validation
+    const errors: Record<string, boolean> = {};
+    const requiredFields = ['full_name', 'address', 'vat_id', 'email', 'phone', 'country_name', 'default_service'];
+    requiredFields.forEach(field => {
+      if (!formData[field as keyof typeof formData] || String(formData[field as keyof typeof formData]).trim() === '') {
+        errors[field] = true;
+      }
+    });
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      setErrorMessage('Please fill in all required fields highlighted in red.');
+      setStatus('error');
+      // Show native alert in miniapp
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tg = (window as any).Telegram?.WebApp;
+      if (tg?.showAlert) {
+         tg.showAlert('Please fill in all required fields.');
+      } else {
+         alert('Please fill in all required fields.');
+      }
+      return;
+    }
+
+    setFormErrors({});
+    setStatus('loading');
+    setErrorMessage('');
+
+    try {
+      const response = await fetch('/api/save-profile-webapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ telegram_id: telegramId, ...formData })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save profile');
+      }
+
+      setStatus('success');
+      
+      // Close the web app after a brief delay
+      setTimeout(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg) {
+          tg.close();
+        } else {
+          window.close();
+        }
+      }, 2000);
+
+    } catch (err) {
+      console.error(err);
+      setStatus('error');
+      setErrorMessage('An error occurred. Please try again.');
+    }
+  };
+
+  const labelClass = "block text-sm font-medium mb-1 text-[var(--tg-theme-text-color,#333)]";
+  const getInputClass = (fieldName: string) => {
+    const base = "w-full p-3 rounded-xl border bg-[var(--tg-theme-bg-color,#fff)] text-[var(--tg-theme-text-color,#000)] focus:outline-none focus:ring-2 focus:ring-[var(--tg-theme-button-color,#007bff)] transition-shadow ";
+    return base + (formErrors[fieldName] ? "border-red-500 ring-1 ring-red-500" : "border-[var(--tg-theme-hint-color,#ccc)]");
+  };
+
+  if (status === 'success') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--tg-theme-secondary-bg-color,#f3f4f6)] text-[var(--tg-theme-text-color,#000)]">
+        <div className="w-16 h-16 bg-green-500 text-white rounded-full flex items-center justify-center mb-4 text-3xl">✓</div>
+        <h2 className="text-2xl font-bold mb-2">Profile Saved!</h2>
+        <p className="text-center opacity-80">You can close this window and return to the bot.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen p-4 md:p-8 bg-[var(--tg-theme-secondary-bg-color,#f3f4f6)] text-[var(--tg-theme-text-color,#000)]">
+      <div className="max-w-md mx-auto bg-[var(--tg-theme-bg-color,#fff)] rounded-2xl shadow-sm p-6 border border-[var(--tg-theme-hint-color,#eee)]">
+        <h1 className="text-2xl font-bold mb-6 text-center">Setup Profile</h1>
+        
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Role Selection */}
+          <div>
+            <label className={labelClass}>I am primarily a:</label>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="role" value="employer" checked={formData.role === 'employer'} onChange={handleChange} className="w-5 h-5 accent-[var(--tg-theme-button-color,#007bff)]" />
+                <span>Client / Employer</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="role" value="contractor" checked={formData.role === 'contractor'} onChange={handleChange} className="w-5 h-5 accent-[var(--tg-theme-button-color,#007bff)]" />
+                <span>Freelancer</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Full Name / Company Name *</label>
+            <input required type="text" name="full_name" value={formData.full_name} onChange={handleChange} className={getInputClass('full_name')} placeholder="John Doe or Acme Corp" />
+          </div>
+
+          <div>
+            <label className={labelClass}>Full Physical Address *</label>
+            <input required type="text" name="address" value={formData.address} onChange={handleChange} className={getInputClass('address')} placeholder="123 Main St, City, Country" />
+          </div>
+
+          <div>
+            <label className={labelClass}>VAT / Tax ID (or N/A) *</label>
+            <input required type="text" name="vat_id" value={formData.vat_id} onChange={handleChange} className={getInputClass('vat_id')} placeholder="VAT EU123456789" />
+          </div>
+
+          <div>
+            <label className={labelClass}>Email Address *</label>
+            <input required type="email" name="email" value={formData.email} onChange={handleChange} className={getInputClass('email')} placeholder="name@company.com" />
+          </div>
+
+          <div>
+            <label className={labelClass}>Phone Number *</label>
+            <input required type="tel" name="phone" value={formData.phone} onChange={handleChange} className={getInputClass('phone')} placeholder="+1 234 567 8900" />
+          </div>
+
+          <div>
+            <label className={labelClass}>Country (Governing Law) *</label>
+            <input required type="text" name="country_name" value={formData.country_name} onChange={handleChange} className={getInputClass('country_name')} placeholder="United States" />
+          </div>
+
+          <div>
+            <label className={labelClass}>Default Currency *</label>
+            <select name="default_currency" value={formData.default_currency} onChange={handleChange} className={getInputClass('default_currency')}>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className={labelClass}>Services Description *</label>
+            <textarea required name="default_service" value={formData.default_service} onChange={handleChange} rows={3} className={getInputClass('default_service')} placeholder="Web Development & Design Services" />
+          </div>
+
+          {status === 'error' && (
+            <div className="p-3 bg-red-100 text-red-700 rounded-lg text-sm">{errorMessage}</div>
+          )}
+
+          <button 
+            type="submit" 
+            disabled={status === 'loading'}
+            className="w-full p-4 rounded-xl font-bold text-[var(--tg-theme-button-text-color,#fff)] bg-[var(--tg-theme-button-color,#007bff)] hover:opacity-90 disabled:opacity-50 transition-opacity"
+          >
+            {status === 'loading' ? 'Saving...' : 'Save Profile'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+      <ProfileForm />
+    </Suspense>
+  );
+}

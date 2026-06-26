@@ -1,0 +1,243 @@
+'use client';
+import React, { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+
+function ContractForm() {
+  const searchParams = useSearchParams();
+  const [telegramId, setTelegramId] = useState<string | null>(searchParams.get('id'));
+  
+  const [formData, setFormData] = useState({
+    other_name: '',
+    other_address: '',
+    other_vat: '',
+    other_email: '',
+    other_phone: '',
+    total_amount: '',
+    deposit_amount: '0',
+    service_description: '',
+    currency: 'USD',
+    country_name: ''
+  });
+
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tg = (window as any).Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initDataUnsafe?.user?.id) {
+        setTelegramId(tg.initDataUnsafe.user.id.toString());
+      }
+    }
+  }, []);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!telegramId) {
+      setErrorMessage('Missing Telegram ID. Please open this form inside the Telegram bot.');
+      setStatus('error');
+      return;
+    }
+
+    // Validation
+    const errors: Record<string, boolean> = {};
+    const requiredFields = ['other_name', 'other_address', 'other_vat', 'other_email', 'other_phone', 'service_description', 'total_amount', 'currency', 'deposit_amount', 'country_name'];
+    requiredFields.forEach(field => {
+      if (!formData[field as keyof typeof formData] || String(formData[field as keyof typeof formData]).trim() === '') {
+        errors[field] = true;
+      }
+    });
+
+    if (isNaN(Number(formData.total_amount)) || isNaN(Number(formData.deposit_amount))) {
+      errors['total_amount'] = true;
+      errors['deposit_amount'] = true;
+      setErrorMessage('Amount fields must be valid numbers.');
+      setStatus('error');
+    } else if (Number(formData.deposit_amount) > Number(formData.total_amount)) {
+      errors['deposit_amount'] = true;
+      setErrorMessage('Deposit amount cannot exceed total amount.');
+      setStatus('error');
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      if (!errorMessage || errorMessage === '') {
+        setErrorMessage('Please fill in all required fields highlighted in red.');
+      }
+      setStatus('error');
+      // Show native alert in miniapp
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tg = (window as any).Telegram?.WebApp;
+      if (tg?.showAlert) {
+         tg.showAlert('Please fill in all required fields correctly.');
+      } else {
+         alert('Please fill in all required fields correctly.');
+      }
+      return;
+    }
+
+    setFormErrors({});
+    setStatus('loading');
+    setErrorMessage('');
+
+    try {
+      const response = await fetch('/api/create-contract-webapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ telegram_id: telegramId, ...formData })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create contract');
+      }
+
+      setStatus('success');
+      
+      setTimeout(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg) {
+          tg.close();
+        } else {
+          window.close();
+        }
+      }, 2000);
+
+    } catch (err) {
+      console.error(err);
+      setStatus('error');
+      setErrorMessage('An error occurred. Please try again.');
+    }
+  };
+
+  const labelClass = "block text-sm font-medium mb-1 text-[var(--tg-theme-text-color,#333)]";
+  const getInputClass = (fieldName: string) => {
+    const base = "w-full p-3 rounded-xl border bg-[var(--tg-theme-bg-color,#fff)] text-[var(--tg-theme-text-color,#000)] focus:outline-none focus:ring-2 focus:ring-[var(--tg-theme-button-color,#007bff)] transition-shadow ";
+    return base + (formErrors[fieldName] ? "border-red-500 ring-1 ring-red-500" : "border-[var(--tg-theme-hint-color,#ccc)]");
+  };
+
+  if (status === 'success') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--tg-theme-secondary-bg-color,#f3f4f6)] text-[var(--tg-theme-text-color,#000)]">
+        <div className="w-16 h-16 bg-green-500 text-white rounded-full flex items-center justify-center mb-4 text-3xl">✓</div>
+        <h2 className="text-2xl font-bold mb-2">Contract Created!</h2>
+        <p className="text-center opacity-80">Generating PDF... You can close this window.</p>
+      </div>
+    );
+  }
+
+  const remainingAmount = Number(formData.total_amount || 0) - Number(formData.deposit_amount || 0);
+
+  return (
+    <div className="min-h-screen p-4 md:p-8 bg-[var(--tg-theme-secondary-bg-color,#f3f4f6)] text-[var(--tg-theme-text-color,#000)]">
+      <div className="max-w-md mx-auto bg-[var(--tg-theme-bg-color,#fff)] rounded-2xl shadow-sm p-6 border border-[var(--tg-theme-hint-color,#eee)]">
+        <h1 className="text-2xl font-bold mb-6 text-center">New Contract</h1>
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Client Details */}
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold text-[var(--tg-theme-button-color,#007bff)] border-b border-[var(--tg-theme-hint-color,#eee)] pb-2">Client Details</h2>
+            
+            <div>
+              <label className={labelClass}>Client Name / Company *</label>
+              <input required type="text" name="other_name" value={formData.other_name} onChange={handleChange} className={getInputClass('other_name')} placeholder="Jane Smith or Globex Corp" />
+            </div>
+
+            <div>
+              <label className={labelClass}>Client Address *</label>
+              <input required type="text" name="other_address" value={formData.other_address} onChange={handleChange} className={getInputClass('other_address')} placeholder="456 Oak Ave, City, Country" />
+            </div>
+
+            <div>
+              <label className={labelClass}>Client VAT / Tax ID (or N/A) *</label>
+              <input required type="text" name="other_vat" value={formData.other_vat} onChange={handleChange} className={getInputClass('other_vat')} placeholder="N/A" />
+            </div>
+
+            <div>
+              <label className={labelClass}>Client Email Address *</label>
+              <input required type="email" name="other_email" value={formData.other_email} onChange={handleChange} className={getInputClass('other_email')} placeholder="client@example.com" />
+            </div>
+
+            <div>
+              <label className={labelClass}>Client Phone Number *</label>
+              <input required type="tel" name="other_phone" value={formData.other_phone} onChange={handleChange} className={getInputClass('other_phone')} placeholder="+44 7123 456789" />
+            </div>
+          </div>
+
+          {/* Contract Details */}
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold text-[var(--tg-theme-button-color,#007bff)] border-b border-[var(--tg-theme-hint-color,#eee)] pb-2">Contract Terms</h2>
+
+            <div>
+              <label className={labelClass}>Services Description *</label>
+              <textarea required name="service_description" value={formData.service_description} onChange={handleChange} rows={3} className={getInputClass('service_description')} placeholder="Describe the specific services for this contract..." />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Total Amount *</label>
+                <input required type="number" step="0.01" min="0" name="total_amount" value={formData.total_amount} onChange={handleChange} className={getInputClass('total_amount')} placeholder="1500" />
+              </div>
+              <div>
+                <label className={labelClass}>Currency *</label>
+                <select name="currency" value={formData.currency} onChange={handleChange} className={getInputClass('currency')}>
+                  <option value="USD">USD ($)</option>
+                  <option value="EUR">EUR (€)</option>
+                  <option value="GBP">GBP (£)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>Deposit Amount Paid Upfront *</label>
+              <input required type="number" step="0.01" min="0" name="deposit_amount" value={formData.deposit_amount} onChange={handleChange} className={getInputClass('deposit_amount')} placeholder="500" />
+            </div>
+
+            {formData.total_amount && (
+              <div className="p-3 bg-[var(--tg-theme-secondary-bg-color,#f8f9fa)] rounded-lg text-sm border border-[var(--tg-theme-hint-color,#eee)] flex justify-between">
+                <span className="font-medium">Remaining Balance:</span>
+                <span className="font-bold text-[var(--tg-theme-button-color,#007bff)]">
+                  {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'} {formData.currency}
+                </span>
+              </div>
+            )}
+
+            <div>
+              <label className={labelClass}>Governing Law (Country) *</label>
+              <input required type="text" name="country_name" value={formData.country_name} onChange={handleChange} className={getInputClass('country_name')} placeholder="United States" />
+            </div>
+          </div>
+
+          {status === 'error' && (
+            <div className="p-3 bg-red-100 text-red-700 rounded-lg text-sm">{errorMessage}</div>
+          )}
+
+          <button 
+            type="submit" 
+            disabled={status === 'loading'}
+            className="w-full p-4 rounded-xl font-bold text-[var(--tg-theme-button-text-color,#fff)] bg-[var(--tg-theme-button-color,#007bff)] hover:opacity-90 disabled:opacity-50 transition-opacity"
+          >
+            {status === 'loading' ? 'Creating...' : 'Create Contract'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default function ContractPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Loading...</div>}>
+      <ContractForm />
+    </Suspense>
+  );
+}
