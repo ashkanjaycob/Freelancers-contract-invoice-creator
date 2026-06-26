@@ -13,7 +13,7 @@ function ContractForm() {
     other_email: '',
     other_phone: '',
     total_amount: '',
-    deposit_amount: '0',
+    deposit_amount: '',
     service_description: '',
     currency: 'USD',
     country_name: ''
@@ -57,30 +57,31 @@ function ContractForm() {
       }
     });
 
+    let currentError = '';
+    
     if (isNaN(Number(formData.total_amount)) || isNaN(Number(formData.deposit_amount))) {
       errors['total_amount'] = true;
       errors['deposit_amount'] = true;
-      setErrorMessage('Amount fields must be valid numbers.');
-      setStatus('error');
+      currentError = 'Amount fields must be valid numbers.';
     } else if (Number(formData.deposit_amount) > Number(formData.total_amount)) {
       errors['deposit_amount'] = true;
-      setErrorMessage('Deposit amount cannot exceed total amount.');
-      setStatus('error');
+      currentError = 'Deposit amount cannot exceed total amount.';
     }
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
-      if (!errorMessage || errorMessage === '') {
-        setErrorMessage('Please fill in all required fields highlighted in red.');
+      if (!currentError) {
+        currentError = 'Please fill in all required fields highlighted in red.';
       }
+      setErrorMessage(currentError);
       setStatus('error');
       // Show native alert in miniapp
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const tg = (window as any).Telegram?.WebApp;
       if (tg?.showAlert) {
-         tg.showAlert('Please fill in all required fields correctly.');
+         tg.showAlert(currentError);
       } else {
-         alert('Please fill in all required fields correctly.');
+         alert(currentError);
       }
       return;
     }
@@ -144,6 +145,7 @@ function ContractForm() {
         <h1 className="text-2xl font-bold mb-6 text-center">New Contract</h1>
         
         <form onSubmit={handleSubmit} className="space-y-6">
+          <fieldset disabled={status === 'loading'} className="space-y-6">
           {/* Client Details */}
           <div className="space-y-4">
             <h2 className="text-lg font-semibold text-[var(--tg-theme-button-color,#007bff)] border-b border-[var(--tg-theme-hint-color,#eee)] pb-2">Client Details</h2>
@@ -229,6 +231,7 @@ function ContractForm() {
           >
             {status === 'loading' ? 'Creating...' : 'Create Contract'}
           </button>
+        </fieldset>
         </form>
       </div>
     </div>
