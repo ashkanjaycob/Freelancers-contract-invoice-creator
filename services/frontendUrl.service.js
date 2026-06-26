@@ -3,8 +3,8 @@
 let activeUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
 
 async function checkFrontendHealth() {
-  const mainUrl = process.env.FRONTEND_URL;
-  const fallbackUrl = process.env.FALLBACK_FRONTEND_URL;
+  const mainUrl = ensureProtocol(process.env.FRONTEND_URL);
+  const fallbackUrl = ensureProtocol(process.env.FALLBACK_FRONTEND_URL);
 
   if (!mainUrl || !fallbackUrl) return;
 
@@ -29,6 +29,14 @@ checkFrontendHealth();
 // Re-check every 2 minutes
 setInterval(checkFrontendHealth, 120000);
 
+function ensureProtocol(url) {
+  if (!url) return 'http://localhost:3001';
+  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    return 'https://' + url;
+  }
+  return url;
+}
+
 module.exports = {
-  getFrontendUrl: () => activeUrl
+  getFrontendUrl: () => ensureProtocol(activeUrl)
 };
