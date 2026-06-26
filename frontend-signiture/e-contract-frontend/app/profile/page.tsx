@@ -155,6 +155,7 @@ function ProfileForm() {
         <h1 className="text-2xl font-bold mb-6 text-center">Setup Profile</h1>
         
         <form onSubmit={handleSubmit} className="space-y-5">
+          <fieldset disabled={status === 'loading'} className="space-y-5">
           {/* Role Selection */}
           <div>
             <label className={labelClass}>I am primarily a:</label>
@@ -225,6 +226,7 @@ function ProfileForm() {
           >
             {status === 'loading' ? 'Saving...' : 'Save Profile'}
           </button>
+          </fieldset>
         </form>
       </div>
     </div>
