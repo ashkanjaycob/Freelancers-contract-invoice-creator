@@ -59,7 +59,7 @@ app.get('/api/contract/:id/status', async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('contracts')
-      .select('status, payment_ref_number')
+      .select('status, payment_ref_number, employer_email, contractor_email, employer_name, contractor_name')
       .eq('id', contractId)
       .single();
 
@@ -67,7 +67,36 @@ app.get('/api/contract/:id/status', async (req, res) => {
       return res.status(404).json({ error: 'Contract not found' });
     }
 
-    res.json({ status: data.status, creator_id: data.payment_ref_number });
+    // Determine which party is the creator and which is the expected signer
+    // The creator's telegram_id is stored in payment_ref_number
+    // We need to figure out if creator was employer or contractor
+    const { data: creatorUser } = await supabase
+      .from('users')
+      .select('email, role')
+      .eq('telegram_id', data.payment_ref_number)
+      .single();
+
+    const creatorEmail = creatorUser?.email || null;
+    const creatorRole = creatorUser?.role || null;
+    
+    // The expected signer is the OTHER party (not the creator)
+    let expectedSignerEmail = null;
+    let expectedSignerName = null;
+    if (creatorRole === 'employer') {
+      expectedSignerEmail = data.contractor_email;
+      expectedSignerName = data.contractor_name;
+    } else {
+      expectedSignerEmail = data.employer_email;
+      expectedSignerName = data.employer_name;
+    }
+
+    res.json({ 
+      status: data.status, 
+      creator_id: data.payment_ref_number,
+      creator_email: creatorEmail,
+      expected_signer_email: expectedSignerEmail,
+      expected_signer_name: expectedSignerName
+    });
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -388,10 +417,14 @@ app.post('/api/create-contract-webapp', async (req, res) => {
 
 // درگاه دریافت امضا و بروزرسانی قرارداد
 app.post('/api/sign-contract', async (req, res) => {
-  const { contractId, signature, securityLog } = req.body;
+  const { contractId, signature, securityLog, signerEmail } = req.body;
 
   if (!contractId || !signature) {
     return res.status(400).json({ error: 'اطلاعات ناقص است' });
+  }
+
+  if (!signerEmail) {
+    return res.status(400).json({ error: 'Email verification is required to sign.' });
   }
 
   try {
@@ -407,15 +440,36 @@ app.post('/api/sign-contract', async (req, res) => {
       throw new Error('قرارداد یافت نشد');
     }
 
-    // SAFEGUARD: Prevent contract creator from signing their own contract
-    if (securityLog && securityLog.signerTelegramId && contractData.payment_ref_number) {
-      if (String(securityLog.signerTelegramId) === String(contractData.payment_ref_number)) {
-        console.log(`[GUARD] User ${securityLog.signerTelegramId} tried to self-sign contract ${contractId}. Blocked.`);
-        return res.status(403).json({ 
-          error: 'self_sign_blocked',
-          message: 'You cannot sign a contract you created. Please send the signing link to the other party.' 
-        });
-      }
+    // SAFEGUARD: Verify signer identity via email
+    // 1. Check if signer email matches the creator's email (self-sign attempt)
+    const { data: creatorProfile } = await supabase
+      .from('users')
+      .select('email, role')
+      .eq('telegram_id', contractData.payment_ref_number)
+      .single();
+
+    if (creatorProfile && signerEmail.toLowerCase().trim() === creatorProfile.email.toLowerCase().trim()) {
+      console.log(`[GUARD] Creator ${contractData.payment_ref_number} tried to self-sign contract ${contractId} using email ${signerEmail}. Blocked.`);
+      return res.status(403).json({ 
+        error: 'self_sign_blocked',
+        message: 'This email belongs to the contract creator. You cannot sign your own contract.' 
+      });
+    }
+
+    // 2. Verify the signer email matches the expected other party on the contract
+    let expectedSignerEmail = null;
+    if (creatorProfile?.role === 'employer') {
+      expectedSignerEmail = contractData.contractor_email;
+    } else {
+      expectedSignerEmail = contractData.employer_email;
+    }
+
+    if (expectedSignerEmail && signerEmail.toLowerCase().trim() !== expectedSignerEmail.toLowerCase().trim()) {
+      console.log(`[GUARD] Email mismatch on contract ${contractId}. Expected: ${expectedSignerEmail}, Got: ${signerEmail}`);
+      return res.status(403).json({ 
+        error: 'email_mismatch',
+        message: 'The email you entered does not match the expected signer for this contract.' 
+      });
     }
 
     // ۱.۵. Fetch creator's custom template if it exists

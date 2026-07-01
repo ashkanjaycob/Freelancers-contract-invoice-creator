@@ -10,13 +10,20 @@ function SignatureForm() {
   const contractId = searchParams.get('id');
   const profileId = searchParams.get('profile_id');
   const [ipAddress, setIpAddress] = useState('');
-  const [currentTelegramId, setCurrentTelegramId] = useState<string | null>(null);
+  
+  // Email verification state
+  const [verificationEmail, setVerificationEmail] = useState('');
+  const [isVerified, setIsVerified] = useState(false);
+  const [expectedSignerName, setExpectedSignerName] = useState('');
+  const [creatorEmail, setCreatorEmail] = useState('');
+  const [expectedSignerEmail, setExpectedSignerEmail] = useState('');
+  const [verificationError, setVerificationError] = useState('');
   
   // New State for UX
   const [submitStatus, setSubmitStatus] = useState<'fetching' | 'idle' | 'loading' | 'success' | 'error' | 'already_signed' | 'self_sign_blocked'>('fetching');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Fetch client IP, detect Telegram user, and check contract status on load
+  // Fetch client IP and check contract status on load
   useEffect(() => {
     // 1. Fetch IP
     fetch('https://api.ipify.org?format=json')
@@ -24,22 +31,11 @@ function SignatureForm() {
       .then(data => setIpAddress(data.ip))
       .catch(err => console.error('Error fetching IP:', err));
 
-    // 2. Detect Telegram user
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const tg = (window as any).Telegram?.WebApp;
-    let signerTelegramId: string | null = null;
-    if (tg) {
-      tg.ready();
-      if (tg.initDataUnsafe?.user?.id) {
-        signerTelegramId = tg.initDataUnsafe.user.id.toString();
-        setCurrentTelegramId(signerTelegramId);
-      }
-    }
-
-    // 3. Check Contract Status
+    // 2. Check Contract Status
     const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
     if (profileId) {
-      setSubmitStatus('idle'); // Skip contract check for profile mode
+      setIsVerified(true); // Profile signature doesn't need email verification
+      setSubmitStatus('idle');
       return;
     }
     
@@ -52,11 +48,12 @@ function SignatureForm() {
       .then(data => {
         if (data.status === 'Signed') {
           setSubmitStatus('already_signed');
-        } else if (signerTelegramId && data.creator_id && String(signerTelegramId) === String(data.creator_id)) {
-          // SAFEGUARD: Block contract creator from signing their own contract
-          setSubmitStatus('self_sign_blocked');
         } else {
           setSubmitStatus('idle');
+          // Store contract info for email verification
+          if (data.creator_email) setCreatorEmail(data.creator_email.toLowerCase().trim());
+          if (data.expected_signer_email) setExpectedSignerEmail(data.expected_signer_email.toLowerCase().trim());
+          if (data.expected_signer_name) setExpectedSignerName(data.expected_signer_name);
         }
       })
       .catch(err => {
@@ -64,6 +61,32 @@ function SignatureForm() {
         setSubmitStatus('idle');
       });
   }, [contractId, profileId]);
+
+  const handleVerifyEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = verificationEmail.toLowerCase().trim();
+    setVerificationError('');
+
+    if (!email) {
+      setVerificationError('Please enter your email address.');
+      return;
+    }
+
+    // Check if this is the creator's email
+    if (creatorEmail && email === creatorEmail) {
+      setSubmitStatus('self_sign_blocked');
+      return;
+    }
+
+    // Check if email matches expected signer
+    if (expectedSignerEmail && email !== expectedSignerEmail) {
+      setVerificationError('This email does not match the expected signer for this contract. Please use the email that was specified when the contract was created.');
+      return;
+    }
+
+    // Verified!
+    setIsVerified(true);
+  };
 
   const clearSignature = () => {
     sigCanvas.current.clear();
@@ -91,16 +114,12 @@ function SignatureForm() {
       userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : '',
       timestamp: new Date().toISOString(),
     };
-    
-    // Include the signer's Telegram ID for server-side self-sign validation
-    if (currentTelegramId) {
-      securityData.signerTelegramId = currentTelegramId;
-    }
 
     const payload = {
       contractId: contractId,
       signature: signatureBase64,
-      securityLog: securityData
+      securityLog: securityData,
+      signerEmail: verificationEmail.toLowerCase().trim()
     };
 
     try {
@@ -125,6 +144,11 @@ function SignatureForm() {
         const errorData = await response.json().catch(() => null);
         if (errorData?.error === 'self_sign_blocked') {
           setSubmitStatus('self_sign_blocked');
+          return;
+        }
+        if (errorData?.error === 'email_mismatch') {
+          setSubmitStatus('error');
+          setErrorMessage(errorData.message || 'Email does not match the expected signer.');
           return;
         }
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -177,7 +201,7 @@ function SignatureForm() {
                 <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
               </div>
               <h2 className="text-3xl font-bold text-amber-400 mb-2">Cannot Sign</h2>
-              <p className="text-gray-200 text-lg mb-4">You created this contract. You cannot sign it yourself.</p>
+              <p className="text-gray-200 text-lg mb-4">This email belongs to the contract creator. You cannot sign your own contract.</p>
               <div className="bg-white/10 rounded-lg p-4 mb-6 border border-white/20">
                 <p className="text-gray-100 font-medium">Please forward the signing link to the other party (your client or contractor) so they can sign it.</p>
               </div>
@@ -240,45 +264,96 @@ function SignatureForm() {
             {profileId ? 'Your Permanent Profile Signature' : 'Contract E-Signature'}
           </h1>
 
-          {/* Contract Text Display */}
-          <div className="bg-gray-50 border border-gray-200 rounded p-4 mb-6 text-sm text-gray-700 leading-relaxed text-justify">
-            <p>{profileId 
-              ? 'Please draw your signature below. This signature will be permanently saved to your profile and automatically applied to all future contracts you create. You can update it at any time.' 
-              : 'I hereby confirm that I have fully read the terms and conditions outlined in the contract file, and I verify the accuracy of the information and my financial obligations...'}</p>
-          </div>
+          {/* EMAIL VERIFICATION STEP - Only for contract signing, not profile */}
+          {!profileId && !isVerified && submitStatus === 'idle' && (
+            <div className="mb-6">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <div className="flex items-start gap-3">
+                  <svg className="w-6 h-6 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                  <div>
+                    <h3 className="font-semibold text-blue-800 text-sm">Identity Verification Required</h3>
+                    <p className="text-blue-700 text-sm mt-1">
+                      {expectedSignerName 
+                        ? `This contract is waiting for ${expectedSignerName} to sign. Please verify your identity by entering your email address below.`
+                        : 'Please verify your identity by entering your email address to proceed with signing.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              <form onSubmit={handleVerifyEmail} className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Your Email Address *</label>
+                  <input 
+                    type="email" 
+                    required
+                    value={verificationEmail}
+                    onChange={(e) => { setVerificationEmail(e.target.value); setVerificationError(''); }}
+                    placeholder="Enter the email used in this contract"
+                    className={`w-full p-3 rounded-xl border bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow ${verificationError ? 'border-red-500 ring-1 ring-red-500' : 'border-gray-300'}`}
+                  />
+                </div>
+                
+                {verificationError && (
+                  <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+                    {verificationError}
+                  </div>
+                )}
 
-          {/* Signature Canvas */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Please sign inside the box below using your finger or mouse:
-            </label>
-            <div className="border-2 border-dashed border-gray-400 rounded bg-gray-50 overflow-hidden relative touch-none">
-              <SignatureCanvas 
-                ref={sigCanvas}
-                penColor="blue"
-                canvasProps={{ className: 'w-full h-48 sm:h-64 cursor-crosshair' }} 
-              />
+                <button 
+                  type="submit"
+                  className="w-full p-3 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors"
+                >
+                  Verify & Continue to Sign
+                </button>
+              </form>
             </div>
-          </div>
+          )}
 
-          {/* Control Buttons */}
-          <div className="flex justify-between items-center gap-4">
-            <button 
-              onClick={clearSignature}
-              disabled={submitStatus !== 'idle'}
-              className="px-4 py-2 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Clear Signature
-            </button>
-            
-            <button 
-              onClick={saveSignature}
-              disabled={submitStatus !== 'idle'}
-              className="px-6 py-2 text-white bg-green-600 rounded shadow hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              Submit Signature
-            </button>
-          </div>
+          {/* SIGNATURE SECTION - Only shown after verification */}
+          {isVerified && (
+            <>
+              {/* Contract Text Display */}
+              <div className="bg-gray-50 border border-gray-200 rounded p-4 mb-6 text-sm text-gray-700 leading-relaxed text-justify">
+                <p>{profileId 
+                  ? 'Please draw your signature below. This signature will be permanently saved to your profile and automatically applied to all future contracts you create. You can update it at any time.' 
+                  : 'I hereby confirm that I have fully read the terms and conditions outlined in the contract file, and I verify the accuracy of the information and my financial obligations...'}</p>
+              </div>
+
+              {/* Signature Canvas */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Please sign inside the box below using your finger or mouse:
+                </label>
+                <div className="border-2 border-dashed border-gray-400 rounded bg-gray-50 overflow-hidden relative touch-none">
+                  <SignatureCanvas 
+                    ref={sigCanvas}
+                    penColor="blue"
+                    canvasProps={{ className: 'w-full h-48 sm:h-64 cursor-crosshair' }} 
+                  />
+                </div>
+              </div>
+
+              {/* Control Buttons */}
+              <div className="flex justify-between items-center gap-4">
+                <button 
+                  onClick={clearSignature}
+                  disabled={submitStatus !== 'idle'}
+                  className="px-4 py-2 text-sm text-red-600 border border-red-600 rounded hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Clear Signature
+                </button>
+                
+                <button 
+                  onClick={saveSignature}
+                  disabled={submitStatus !== 'idle'}
+                  className="px-6 py-2 text-white bg-green-600 rounded shadow hover:bg-green-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed"
+                >
+                  Submit Signature
+                </button>
+              </div>
+            </>
+          )}
 
           <div className="mt-8 pt-4 border-t border-gray-100 text-center">
             <p className="text-xs text-gray-400">
