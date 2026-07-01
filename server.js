@@ -59,7 +59,7 @@ app.get('/api/contract/:id/status', async (req, res) => {
   try {
     const { data, error } = await supabase
       .from('contracts')
-      .select('status')
+      .select('status, payment_ref_number')
       .eq('id', contractId)
       .single();
 
@@ -67,7 +67,7 @@ app.get('/api/contract/:id/status', async (req, res) => {
       return res.status(404).json({ error: 'Contract not found' });
     }
 
-    res.json({ status: data.status });
+    res.json({ status: data.status, creator_id: data.payment_ref_number });
   } catch (error) {
     res.status(500).json({ error: 'Server error' });
   }
@@ -405,6 +405,17 @@ app.post('/api/sign-contract', async (req, res) => {
     if (fetchError || !contractData) {
       console.error('Fetch error:', fetchError);
       throw new Error('قرارداد یافت نشد');
+    }
+
+    // SAFEGUARD: Prevent contract creator from signing their own contract
+    if (securityLog && securityLog.signerTelegramId && contractData.payment_ref_number) {
+      if (String(securityLog.signerTelegramId) === String(contractData.payment_ref_number)) {
+        console.log(`[GUARD] User ${securityLog.signerTelegramId} tried to self-sign contract ${contractId}. Blocked.`);
+        return res.status(403).json({ 
+          error: 'self_sign_blocked',
+          message: 'You cannot sign a contract you created. Please send the signing link to the other party.' 
+        });
+      }
     }
 
     // ۱.۵. Fetch creator's custom template if it exists
