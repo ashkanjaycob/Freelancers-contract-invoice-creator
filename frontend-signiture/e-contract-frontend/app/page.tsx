@@ -10,12 +10,13 @@ function SignatureForm() {
   const contractId = searchParams.get('id');
   const profileId = searchParams.get('profile_id');
   const [ipAddress, setIpAddress] = useState('');
+  const [currentTelegramId, setCurrentTelegramId] = useState<string | null>(null);
   
   // New State for UX
-  const [submitStatus, setSubmitStatus] = useState<'fetching' | 'idle' | 'loading' | 'success' | 'error' | 'already_signed'>('fetching');
+  const [submitStatus, setSubmitStatus] = useState<'fetching' | 'idle' | 'loading' | 'success' | 'error' | 'already_signed' | 'self_sign_blocked'>('fetching');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Fetch client IP and check contract status on load
+  // Fetch client IP, detect Telegram user, and check contract status on load
   useEffect(() => {
     // 1. Fetch IP
     fetch('https://api.ipify.org?format=json')
@@ -23,7 +24,19 @@ function SignatureForm() {
       .then(data => setIpAddress(data.ip))
       .catch(err => console.error('Error fetching IP:', err));
 
-    // 2. Check Contract Status
+    // 2. Detect Telegram user
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const tg = (window as any).Telegram?.WebApp;
+    let signerTelegramId: string | null = null;
+    if (tg) {
+      tg.ready();
+      if (tg.initDataUnsafe?.user?.id) {
+        signerTelegramId = tg.initDataUnsafe.user.id.toString();
+        setCurrentTelegramId(signerTelegramId);
+      }
+    }
+
+    // 3. Check Contract Status
     const API_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || '').replace(/\/+$/, '');
     if (profileId) {
       setSubmitStatus('idle'); // Skip contract check for profile mode
@@ -39,6 +52,9 @@ function SignatureForm() {
       .then(data => {
         if (data.status === 'Signed') {
           setSubmitStatus('already_signed');
+        } else if (signerTelegramId && data.creator_id && String(signerTelegramId) === String(data.creator_id)) {
+          // SAFEGUARD: Block contract creator from signing their own contract
+          setSubmitStatus('self_sign_blocked');
         } else {
           setSubmitStatus('idle');
         }
@@ -70,11 +86,16 @@ function SignatureForm() {
     const signatureBase64 = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
     
     // 2. Gather legal security data
-    const securityData = {
+    const securityData: Record<string, string> = {
       ip: ipAddress,
       userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : '',
       timestamp: new Date().toISOString(),
     };
+    
+    // Include the signer's Telegram ID for server-side self-sign validation
+    if (currentTelegramId) {
+      securityData.signerTelegramId = currentTelegramId;
+    }
 
     const payload = {
       contractId: contractId,
@@ -101,6 +122,11 @@ function SignatureForm() {
       }
 
       if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        if (errorData?.error === 'self_sign_blocked') {
+          setSubmitStatus('self_sign_blocked');
+          return;
+        }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
@@ -143,6 +169,24 @@ function SignatureForm() {
               <div className="bg-white/10 rounded-lg p-4 mb-6 border border-white/20">
                 <p className="text-gray-100 font-medium">You can now safely close this page.</p>
               </div>
+            </div>
+          )}
+          {submitStatus === 'self_sign_blocked' && (
+            <div className="flex flex-col items-center text-center max-w-sm">
+              <div className="w-20 h-20 bg-amber-500 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-amber-500/30">
+                <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
+              </div>
+              <h2 className="text-3xl font-bold text-amber-400 mb-2">Cannot Sign</h2>
+              <p className="text-gray-200 text-lg mb-4">You created this contract. You cannot sign it yourself.</p>
+              <div className="bg-white/10 rounded-lg p-4 mb-6 border border-white/20">
+                <p className="text-gray-100 font-medium">Please forward the signing link to the other party (your client or contractor) so they can sign it.</p>
+              </div>
+              <button 
+                onClick={() => window.close()} 
+                className="px-8 py-3 bg-white text-gray-900 rounded-lg font-bold shadow hover:bg-gray-200 transition-colors"
+              >
+                Close Window
+              </button>
             </div>
           )}
           {submitStatus === 'loading' && (
