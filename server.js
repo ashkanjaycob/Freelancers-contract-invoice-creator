@@ -525,7 +525,12 @@ app.post('/api/sign-contract', async (req, res) => {
           filename: `Final_Contract_${contractData.contractor_national_id || 'signed'}.pdf` 
         },
         { 
-          caption: `🎉 Congratulations! Contract signed.\n\nEmployer: ${contractData.employer_name}\nContractor: ${contractData.contractor_name}\nRegistered IP: ${securityLog ? securityLog.ip : 'Unknown'}\nStatus: Finalized ✅` 
+          caption: `🎉 Congratulations! Contract signed.\n\nEmployer: ${contractData.employer_name}\nContractor: ${contractData.contractor_name}\nRegistered IP: ${securityLog ? securityLog.ip : 'Unknown'}\nStatus: Finalized ✅`,
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '🧾 Generate Invoice', callback_data: `generate_invoice_${contractId}` }]
+            ]
+          }
         }
       );
       console.log(`📩 فایل نهایی قرارداد برای فروشنده به چت ${SELLER_CHAT_ID} ارسال شد.`);
