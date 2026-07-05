@@ -2,6 +2,7 @@ const { Telegraf, Scenes, session, Markup } = require('telegraf');
 const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
 const { getFrontendUrl } = require('../services/frontendUrl.service');
+const { generateInvoicePDF } = require('../services/invoice.services');
 
 // Helpers
 const persistentKeyboard = Markup.keyboard([
@@ -275,6 +276,65 @@ bot.start(async (ctx) => {
         inline_keyboard: [[{ text: '⚙️ Setup Profile', web_app: { url: webAppUrl } }]]
       }
     });
+  }
+});
+
+// Generate Invoice Handler
+bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
+  try {
+    const contractId = ctx.match[1];
+    await ctx.answerCbQuery('Processing invoice...');
+    
+    // Get contract data
+    const { data: contractData, error: fetchError } = await supabase
+      .from('contracts')
+      .select('*')
+      .eq('id', contractId)
+      .single();
+      
+    if (fetchError || !contractData) {
+      return ctx.reply('⚠️ Contract not found or error fetching data.');
+    }
+
+    // Check if invoice already exists
+    const { data: existingInvoice } = await supabase
+      .from('invoices')
+      .select('*')
+      .eq('contract_id', contractId)
+      .single();
+
+    let invoiceRecord = existingInvoice;
+
+    // Create new invoice record if it doesn't exist
+    if (!existingInvoice) {
+      const { data: newInvoice, error: insertError } = await supabase
+        .from('invoices')
+        .insert([{ 
+          contract_id: contractId,
+          invoice_number: `INV-${contractId.substring(0, 8).toUpperCase()}`
+        }])
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error('Invoice insert error:', insertError);
+        return ctx.reply('⚠️ Error creating invoice record.');
+      }
+      invoiceRecord = newInvoice;
+    }
+
+    // Generate PDF
+    const pdfBuffer = await generateInvoicePDF(contractData, invoiceRecord);
+    
+    // Send back to user
+    await ctx.replyWithDocument(
+      { source: pdfBuffer, filename: `${invoiceRecord.invoice_number}.pdf` },
+      { caption: `✅ Here is your invoice for contract with ${contractData.contractor_name}.` }
+    );
+    
+  } catch (error) {
+    console.error('Invoice generation error:', error);
+    ctx.reply(`⚠️ Failed to generate invoice: ${error.message}`);
   }
 });
 
