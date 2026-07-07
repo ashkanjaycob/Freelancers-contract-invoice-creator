@@ -27,6 +27,8 @@ const { generateContractPDF } = require('./services/pdf.services');
 const { sendSignedContractEmail, sendDraftEmail } = require('./services/email.services');
 const { appendContractToSheet } = require('./services/appsScript.services');
 const { getFrontendUrl } = require('./services/frontendUrl.service');
+const { generateInvoicePDF } = require('./services/invoice.services');
+const { verifyJWT, requireContractOwner } = require('./middleware/auth.middleware');
 
 // Initialize Supabase Client
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -569,6 +571,222 @@ app.post('/api/sign-contract', async (req, res) => {
     res.status(500).json({ error: 'خطای سرور در پردازش امضا' });
   }
 });
+
+// ==========================================
+// 🚀 DASHBOARD API ROUTES (Protected by JWT)
+// ==========================================
+
+// 1. Profile & Settings
+app.post('/api/dashboard/save-profile', verifyJWT, async (req, res) => {
+  const { full_name, email, phone, address, vat_id, default_currency, google_sheet_url } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .update({ full_name, email, phone, address, vat_id, default_currency, google_sheet_url })
+      .eq('telegram_id', req.user.telegram_id)
+      .select();
+    if (error) throw error;
+    res.json({ success: true, user: data[0] });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to save profile' });
+  }
+});
+
+app.post('/api/dashboard/save-signature', verifyJWT, async (req, res) => {
+  const { signature } = req.body;
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .update({ signature })
+      .eq('telegram_id', req.user.telegram_id)
+      .select();
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to save signature' });
+  }
+});
+
+// 2. Contract Generation
+app.post('/api/dashboard/create-contract', verifyJWT, async (req, res) => {
+  try {
+    const payload = req.body;
+    
+    // Merge authenticated user data as employer if missing
+    payload.employer_name = payload.employer_name || req.user.full_name;
+    payload.payment_ref_number = req.user.telegram_id;
+    payload.status = 'Pending';
+    
+    const { data, error } = await supabase
+      .from('contracts')
+      .insert([payload])
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const frontendUrl = getFrontendUrl();
+    const magicLink = `${frontendUrl}/sign/${data.id}`;
+    
+    // Sync to Google Sheets if configured
+    if (req.user.google_sheet_url) {
+      const today = new Date().toISOString().split('T')[0];
+      appendContractToSheet(req.user.google_sheet_url, [
+        today,
+        'Draft 📝',
+        data.employer_name,
+        data.employer_email || 'N/A',
+        data.total_amount.toString(),
+        magicLink
+      ]).catch(console.error);
+    }
+
+    res.json({ success: true, contractId: data.id, magicLink });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to create contract' });
+  }
+});
+
+// 3. Invoices
+app.post('/api/dashboard/generate-invoice/:id', verifyJWT, requireContractOwner, async (req, res) => {
+  try {
+    const contract = req.contract; // Attached by requireContractOwner
+
+    // Check if invoice already exists
+    let { data: invoiceRecord } = await supabase
+      .from('invoices')
+      .select('*')
+      .eq('contract_id', contract.id)
+      .single();
+
+    if (!invoiceRecord) {
+      const { data: newInvoice, error: insertError } = await supabase
+        .from('invoices')
+        .insert([{ 
+          contract_id: contract.id,
+          invoice_number: `INV-${contract.id.substring(0, 8).toUpperCase()}`
+        }])
+        .select()
+        .single();
+        
+      if (insertError) throw insertError;
+      invoiceRecord = newInvoice;
+    }
+
+    // PDF logic can trigger here, but usually for REST APIs, you return a download link or buffer.
+    // We'll return the invoice record and let the frontend call GET /get-invoice-pdf
+    res.json({ success: true, invoice: invoiceRecord });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to generate invoice' });
+  }
+});
+
+app.get('/api/dashboard/get-invoice-pdf/:id', verifyJWT, async (req, res) => {
+  try {
+    // Validate ownership via contract
+    const { data: invoice, error: invError } = await supabase
+      .from('invoices')
+      .select('*, contracts(*)')
+      .eq('id', req.params.id)
+      .single();
+
+    if (invError || !invoice) return res.status(404).json({ error: 'Invoice not found' });
+    
+    const creatorId = invoice.contracts.payment_ref_number || invoice.contracts.seller_chat_id;
+    if (creatorId.toString() !== req.user.telegram_id.toString()) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    const pdfBuffer = await generateInvoicePDF(invoice.contracts, invoice);
+    
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=${invoice.invoice_number}.pdf`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to retrieve invoice PDF' });
+  }
+});
+
+app.get('/api/dashboard/get-pdf/:id', verifyJWT, requireContractOwner, async (req, res) => {
+  try {
+    const pdfBuffer = await generateContractPDF(req.contract);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=Contract_${req.contract.id}.pdf`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to generate contract PDF' });
+  }
+});
+
+// ==========================================
+// 🌍 PUBLIC API ROUTES (For Signers)
+// ==========================================
+
+// Get contract basic details (mirrors existing /api/contract/:id/status but formalized for public)
+app.get('/api/public/contract/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const { data, error } = await supabase.from('contracts').select('*').eq('id', id).single();
+    if (error || !data) return res.status(404).json({ error: 'Contract not found' });
+    
+    // Only return safe fields
+    res.json({
+      status: data.status,
+      employer_name: data.employer_name,
+      contractor_name: data.contractor_name,
+      expected_signer_email: data.contractor_email,
+      creator_email: data.employer_email,
+      total_amount: data.total_amount,
+      deposit_amount: data.deposit_amount,
+      remaining_amount: data.remaining_amount,
+      service_description: data.service_description,
+      currency: data.currency
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Verify Email
+app.post('/api/public/verify-email/:id', async (req, res) => {
+  const { id } = req.params;
+  const { email } = req.body;
+  
+  if (!email) return res.status(400).json({ error: 'Email is required' });
+
+  try {
+    const { data, error } = await supabase.from('contracts').select('contractor_email, employer_email').eq('id', id).single();
+    if (error || !data) return res.status(404).json({ error: 'Contract not found' });
+
+    if (email.toLowerCase().trim() === data.employer_email?.toLowerCase().trim()) {
+      return res.status(403).json({ error: 'Creator cannot sign their own contract.' });
+    }
+
+    if (email.toLowerCase().trim() !== data.contractor_email?.toLowerCase().trim()) {
+      return res.status(401).json({ error: 'Unauthorized email.' });
+    }
+
+    res.json({ success: true, message: 'Email verified' });
+  } catch (err) {
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// Existing /api/sign-contract works fine, but we can map it to the requested public route
+app.post('/api/public/sign-contract/:id', async (req, res) => {
+  // Pass to existing logic or implement similar logic. For safety, we can just internally redirect or copy the robust logic.
+  // We'll redirect to the existing secure logic.
+  req.body.contractId = req.params.id; // Map parameter to body for existing route
+  req.url = '/api/sign-contract';
+  app._router.handle(req, res);
+});
+
 
 const PORT = process.env.PORT || 3000;
 if (require.main === module) {
