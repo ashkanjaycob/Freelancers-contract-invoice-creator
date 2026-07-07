@@ -578,6 +578,60 @@ app.post('/api/sign-contract', async (req, res) => {
 // 🚀 DASHBOARD API ROUTES (Protected by JWT)
 // ==========================================
 
+// Helper to get or create a real GoTrue session
+async function getOrCreateGoTrueSession(telegramId, fullName) {
+  const email = `telegram_${telegramId}@fastcontract.xyz`;
+  const password = crypto.createHmac('sha256', process.env.TELEGRAM_BOT_TOKEN).update(telegramId.toString()).digest('hex');
+
+  // 1. Try to sign in via GoTrue
+  let { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (signInError) {
+    // 2. If it fails, they don't exist in GoTrue yet. Create them using Admin API
+    const adminSupabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY);
+    const { data: createdUser, error: createError } = await adminSupabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { telegram_id: telegramId }
+    });
+
+    if (createError) throw createError;
+
+    // 3. Sign in again to get the session
+    const { data: retrySignInData, error: retrySignInError } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (retrySignInError) throw retrySignInError;
+    signInData = retrySignInData;
+  }
+
+  const authSession = signInData.session;
+  const uid = authSession.user.id;
+
+  // 4. Ensure they exist in our public 'users' table and mapped to the GoTrue UUID
+  let { data: dbUser } = await supabase.from('users').select('*').eq('telegram_id', telegramId).single();
+  
+  if (!dbUser) {
+    await supabase.from('users').insert([{
+      telegram_id: telegramId,
+      supabase_uid: uid,
+      full_name: fullName || 'Telegram User',
+      role: 'employer',
+      email: email
+    }]);
+  } else if (dbUser.supabase_uid !== uid) {
+    await supabase.from('users').update({ supabase_uid: uid }).eq('telegram_id', telegramId);
+  }
+
+  return authSession;
+}
+
 // 0. Authentication (Telegram Mini App Seamless Login)
 app.post('/api/auth/telegram-mini-app', async (req, res) => {
   try {
@@ -606,57 +660,13 @@ app.post('/api/auth/telegram-mini-app', async (req, res) => {
     if (!userStr) return res.status(400).json({ error: 'No user data' });
     const tgUser = JSON.parse(userStr);
     const telegramId = tgUser.id;
+    const fullName = `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim();
 
-    // Look up user in Supabase
-    let { data: dbUser } = await supabase
-      .from('users')
-      .select('*')
-      .eq('telegram_id', telegramId)
-      .single();
-
-    if (!dbUser) {
-      // Auto-create user if they don't exist
-      const { data: newUser, error } = await supabase
-        .from('users')
-        .insert([{
-          telegram_id: telegramId,
-          full_name: `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() || 'Telegram User',
-          role: 'employer'
-        }])
-        .select()
-        .single();
-        
-      if (error) throw error;
-      dbUser = newUser;
-    }
-    
-    // Ensure the user has a supabase_uid for JWT
-    let uid = dbUser.supabase_uid;
-    if (!uid) {
-      uid = crypto.randomUUID();
-      await supabase.from('users').update({ supabase_uid: uid }).eq('telegram_id', telegramId);
-    }
-
-    // Generate Supabase-compatible JWT session
-    const payload = {
-      sub: uid,
-      role: 'authenticated',
-      aud: 'authenticated',
-      telegram_id: telegramId,
-      exp: Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 7) // 1 week
-    };
-
-    const jwtSecret = process.env.SUPABASE_JWT_SECRET || process.env.SUPABASE_KEY;
-    const token = jwt.sign(payload, jwtSecret);
+    const authSession = await getOrCreateGoTrueSession(telegramId, fullName);
 
     res.json({
       success: true,
-      session: {
-        access_token: token,
-        refresh_token: token, 
-        expires_in: 604800,
-        user: { id: uid, role: 'authenticated' }
-      }
+      session: authSession
     });
 
   } catch (error) {
@@ -684,42 +694,11 @@ app.post('/api/auth/magic-login', async (req, res) => {
     const telegramId = decoded.telegram_id;
     if (!telegramId) return res.status(400).json({ error: 'Invalid token payload' });
 
-    // Look up user in Supabase
-    let { data: dbUser } = await supabase
-      .from('users')
-      .select('*')
-      .eq('telegram_id', telegramId)
-      .single();
-
-    if (!dbUser) {
-      return res.status(404).json({ error: 'User not found. Please setup profile in bot first.' });
-    }
-
-    let uid = dbUser.supabase_uid;
-    if (!uid) {
-      uid = crypto.randomUUID();
-      await supabase.from('users').update({ supabase_uid: uid }).eq('telegram_id', telegramId);
-    }
-
-    // Generate standard 1-week Supabase session
-    const payload = {
-      sub: uid,
-      role: 'authenticated',
-      aud: 'authenticated',
-      telegram_id: telegramId,
-      exp: Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 7)
-    };
-
-    const sessionToken = jwt.sign(payload, jwtSecret);
+    const authSession = await getOrCreateGoTrueSession(telegramId, 'Telegram User');
 
     res.json({
       success: true,
-      session: {
-        access_token: sessionToken,
-        refresh_token: sessionToken,
-        expires_in: 604800,
-        user: { id: uid, role: 'authenticated' }
-      }
+      session: authSession
     });
 
   } catch (error) {
