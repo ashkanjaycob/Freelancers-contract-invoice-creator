@@ -4,10 +4,10 @@ const { generateContractPDF } = require('../services/pdf.services');
 const { getFrontendUrl } = require('../services/frontendUrl.service');
 const { generateInvoicePDF } = require('../services/invoice.services');
 
-// Helpers
 const persistentKeyboard = Markup.keyboard([
   ['📝 New Contract', '📄 My Contracts'],
-  ['⚙️ Settings', '❌ Cancel Action']
+  ['⚙️ Settings', '🌐 Web Dashboard'],
+  ['❌ Cancel Action']
 ]).resize();
 
 // Initialize Supabase Client
@@ -338,9 +338,22 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
   }
 });
 
+// Dashboard Command
+const dashboardHandler = (ctx) => {
+  const dashboardUrl = process.env.DASHBOARD_URL || getFrontendUrl();
+  ctx.reply('🚀 Access your full Web Dashboard here! You can also "Add to Home Screen" to use it as an app.', {
+    reply_markup: {
+      inline_keyboard: [[{ text: '🌐 Open Web Dashboard', url: dashboardUrl }]]
+    }
+  });
+};
+
+bot.command('dashboard', dashboardHandler);
+bot.hears('🌐 Web Dashboard', dashboardHandler);
+
 // Fallback for non-scene messages
 bot.on('text', (ctx) => {
-  ctx.reply('To begin, please select a command from the menu below:\n\n👉 /new_contract\n👉 /settings', persistentKeyboard);
+  ctx.reply('To begin, please select a command from the menu below:\n\n👉 /new_contract\n👉 /settings\n👉 /dashboard', persistentKeyboard);
 });
 
 // Global Error Handler to prevent crashes
