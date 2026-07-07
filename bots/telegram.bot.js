@@ -3,6 +3,7 @@ const { createClient } = require('@supabase/supabase-js');
 const { generateContractPDF } = require('../services/pdf.services');
 const { getFrontendUrl } = require('../services/frontendUrl.service');
 const { generateInvoicePDF } = require('../services/invoice.services');
+const jwt = require('jsonwebtoken');
 
 const persistentKeyboard = Markup.keyboard([
   ['📝 New Contract', '📄 My Contracts'],
@@ -340,8 +341,19 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
 
 // Dashboard Command
 const dashboardHandler = (ctx) => {
-  const dashboardUrl = process.env.DASHBOARD_URL || 'https://dashboard.fastcontract.xyz/';
-  ctx.reply('🚀 Access your full Web Dashboard here! You can also "Add to Home Screen" to use it as an app.', {
+  const telegramId = ctx.from.id;
+  
+  // Generate a short-lived (5 minute) magic token
+  const payload = { telegram_id: telegramId };
+  const jwtSecret = process.env.SUPABASE_JWT_SECRET || process.env.SUPABASE_KEY;
+  const magicToken = jwt.sign(payload, jwtSecret, { expiresIn: '5m' });
+  
+  const baseUrl = process.env.DASHBOARD_URL || 'https://dashboard.fastcontract.xyz';
+  // Note: we're removing the trailing slash if present to safely append the path
+  const cleanBaseUrl = baseUrl.replace(/\/$/, '');
+  const dashboardUrl = `${cleanBaseUrl}/auth/magic?token=${magicToken}`;
+
+  ctx.reply('🚀 Access your full Web Dashboard here! This secure link will log you in automatically and expires in 5 minutes. You can also "Add to Home Screen" to use it as an app.', {
     reply_markup: {
       inline_keyboard: [[{ text: '🌐 Open Web Dashboard', url: dashboardUrl }]]
     }
