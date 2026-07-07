@@ -20,6 +20,8 @@ console.error = function(...args) {
 };
 // --------------------------------
 
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
 const bot = require('./bots/telegram.bot');
@@ -575,6 +577,93 @@ app.post('/api/sign-contract', async (req, res) => {
 // ==========================================
 // 🚀 DASHBOARD API ROUTES (Protected by JWT)
 // ==========================================
+
+// 0. Authentication (Telegram Mini App Seamless Login)
+app.post('/api/auth/telegram-mini-app', async (req, res) => {
+  try {
+    const { initData } = req.body;
+    if (!initData) return res.status(400).json({ error: 'Missing initData' });
+
+    // Parse initData
+    const urlParams = new URLSearchParams(initData);
+    const hash = urlParams.get('hash');
+    urlParams.delete('hash');
+
+    // Sort parameters alphabetically
+    const keys = Array.from(urlParams.keys()).sort();
+    const dataCheckString = keys.map(k => `${k}=${urlParams.get(k)}`).join('\n');
+
+    // Verify hash
+    const secretKey = crypto.createHmac('sha256', 'WebAppData').update(process.env.TELEGRAM_BOT_TOKEN).digest();
+    const computedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+
+    if (computedHash !== hash) {
+      return res.status(403).json({ error: 'Invalid hash' });
+    }
+
+    // Extract user data
+    const userStr = urlParams.get('user');
+    if (!userStr) return res.status(400).json({ error: 'No user data' });
+    const tgUser = JSON.parse(userStr);
+    const telegramId = tgUser.id;
+
+    // Look up user in Supabase
+    let { data: dbUser } = await supabase
+      .from('users')
+      .select('*')
+      .eq('telegram_id', telegramId)
+      .single();
+
+    if (!dbUser) {
+      // Auto-create user if they don't exist
+      const { data: newUser, error } = await supabase
+        .from('users')
+        .insert([{
+          telegram_id: telegramId,
+          full_name: `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() || 'Telegram User',
+          role: 'employer'
+        }])
+        .select()
+        .single();
+        
+      if (error) throw error;
+      dbUser = newUser;
+    }
+    
+    // Ensure the user has a supabase_uid for JWT
+    let uid = dbUser.supabase_uid;
+    if (!uid) {
+      uid = crypto.randomUUID();
+      await supabase.from('users').update({ supabase_uid: uid }).eq('telegram_id', telegramId);
+    }
+
+    // Generate Supabase-compatible JWT session
+    const payload = {
+      sub: uid,
+      role: 'authenticated',
+      aud: 'authenticated',
+      telegram_id: telegramId,
+      exp: Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 7) // 1 week
+    };
+
+    const jwtSecret = process.env.SUPABASE_JWT_SECRET || process.env.SUPABASE_KEY;
+    const token = jwt.sign(payload, jwtSecret);
+
+    res.json({
+      success: true,
+      session: {
+        access_token: token,
+        refresh_token: token, 
+        expires_in: 604800,
+        user: { id: uid, role: 'authenticated' }
+      }
+    });
+
+  } catch (error) {
+    console.error('Telegram Auth Error:', error);
+    res.status(500).json({ error: 'Authentication failed' });
+  }
+});
 
 // 1. Profile & Settings
 app.post('/api/dashboard/save-profile', verifyJWT, async (req, res) => {
