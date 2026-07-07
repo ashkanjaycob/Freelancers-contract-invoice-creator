@@ -340,7 +340,7 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
 
 // Dashboard Command
 const dashboardHandler = (ctx) => {
-  const dashboardUrl = process.env.DASHBOARD_URL || getFrontendUrl();
+  const dashboardUrl = process.env.DASHBOARD_URL || 'https://dashboard.fastcontract.xyz/';
   ctx.reply('🚀 Access your full Web Dashboard here! You can also "Add to Home Screen" to use it as an app.', {
     reply_markup: {
       inline_keyboard: [[{ text: '🌐 Open Web Dashboard', url: dashboardUrl }]]
