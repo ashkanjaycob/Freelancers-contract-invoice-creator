@@ -192,16 +192,33 @@ bot.hears('📄 My Contracts', async (ctx) => {
 bot.action(/^get_pdf_(.+)$/, async (ctx) => {
   await ctx.answerCbQuery();
   const contractId = ctx.match[1];
-  const { data: contract, error } = await supabase.from('contracts').select('*').eq('id', contractId).single();
-  if (error || !contract) return ctx.reply('❌ Contract not found.', persistentKeyboard);
+  
+  const originalKeyboard = ctx.callbackQuery.message.reply_markup.inline_keyboard;
+  const newKeyboard = originalKeyboard.map(row => 
+    row.map(btn => {
+      if (btn.callback_data === `get_pdf_${contractId}`) {
+        return { text: `⏳ Generating PDF...`, callback_data: 'ignore_click' };
+      }
+      return { text: `⏳ Please wait...`, callback_data: 'ignore_click' };
+    })
+  );
 
   try {
+    await ctx.editMessageReplyMarkup({ inline_keyboard: newKeyboard }).catch(() => {});
+    const { data: contract, error } = await supabase.from('contracts').select('*').eq('id', contractId).single();
+    if (error || !contract) {
+      await ctx.editMessageReplyMarkup({ inline_keyboard: originalKeyboard }).catch(() => {});
+      return ctx.reply('❌ Contract not found.', persistentKeyboard);
+    }
+
     const pdfBuffer = await generateContractPDF(contract);
     await ctx.replyWithDocument(
       { source: pdfBuffer, filename: `Contract_${contractId}.pdf` },
       { caption: `📄 Here is your requested contract!` }
     );
+    await ctx.editMessageReplyMarkup({ inline_keyboard: originalKeyboard }).catch(() => {});
   } catch (pdfError) {
+    await ctx.editMessageReplyMarkup({ inline_keyboard: originalKeyboard }).catch(() => {});
     await ctx.reply(`⚠️ Failed to generate PDF: ${pdfError.message}`);
   }
 });
@@ -312,9 +329,21 @@ bot.start(async (ctx) => {
 
 // Generate Invoice Handler
 bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
+  const contractId = ctx.match[1];
+  await ctx.answerCbQuery('Processing invoice...');
+
+  const originalKeyboard = ctx.callbackQuery.message.reply_markup.inline_keyboard;
+  const newKeyboard = originalKeyboard.map(row => 
+    row.map(btn => {
+      if (btn.callback_data === `generate_invoice_${contractId}`) {
+        return { text: `⏳ Generating Invoice...`, callback_data: 'ignore_click' };
+      }
+      return { text: `⏳ Please wait...`, callback_data: 'ignore_click' };
+    })
+  );
+
   try {
-    const contractId = ctx.match[1];
-    await ctx.answerCbQuery('Processing invoice...');
+    await ctx.editMessageReplyMarkup({ inline_keyboard: newKeyboard }).catch(() => {});
     
     // Get contract data
     const { data: contractData, error: fetchError } = await supabase
@@ -324,6 +353,7 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
       .single();
       
     if (fetchError || !contractData) {
+      await ctx.editMessageReplyMarkup({ inline_keyboard: originalKeyboard }).catch(() => {});
       return ctx.reply('⚠️ Contract not found or error fetching data.');
     }
 
@@ -349,6 +379,7 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
 
       if (insertError) {
         console.error('Invoice insert error:', insertError);
+        await ctx.editMessageReplyMarkup({ inline_keyboard: originalKeyboard }).catch(() => {});
         return ctx.reply('⚠️ Error creating invoice record.');
       }
       invoiceRecord = newInvoice;
@@ -363,11 +394,15 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
       { caption: `✅ Here is your invoice for contract with ${contractData.contractor_name}.` }
     );
     
+    await ctx.editMessageReplyMarkup({ inline_keyboard: originalKeyboard }).catch(() => {});
   } catch (error) {
+    await ctx.editMessageReplyMarkup({ inline_keyboard: originalKeyboard }).catch(() => {});
     console.error('Invoice generation error:', error);
     ctx.reply(`⚠️ Failed to generate invoice: ${error.message}`);
   }
 });
+
+bot.action('ignore_click', (ctx) => ctx.answerCbQuery('⏳ Please wait until the current operation finishes...'));
 
 // Dashboard Command
 const dashboardHandler = async (ctx) => {

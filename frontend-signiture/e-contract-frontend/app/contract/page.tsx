@@ -116,8 +116,11 @@ function ContractForm() {
 
     let currentError = "";
 
-    if (!errors["total_amount"] && isNaN(Number(formData.total_amount))) {
-      errors["total_amount"] = "Valid number required";
+    if (!errors['total_amount']) {
+      const amt = Number(formData.total_amount);
+      if (isNaN(amt) || amt < 10 || amt > 100000) {
+        errors['total_amount'] = 'Amount must be between 10 and 100,000';
+      }
     }
     if (!errors["deposit_amount"] && isNaN(Number(formData.deposit_amount))) {
       errors["deposit_amount"] = "Valid number required";
