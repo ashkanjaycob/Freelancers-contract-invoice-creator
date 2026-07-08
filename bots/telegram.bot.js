@@ -133,10 +133,11 @@ bot.command('help', (ctx) => {
     '🤖 <b>Welcome to Fast-E-Contract Help</b>\n\n' +
     'This bot allows you to easily generate legally binding contracts and sign them digitally.\n\n' +
     '<b>Quick Navigation:</b>\n' +
-    '📝 <b>New Contract:</b> Opens a web form to create a new contract.\n' +
-    '⚙️ <b>Settings:</b> Edit your default profile, address, and VAT ID.\n' +
-    '📄 <b>My Contracts:</b> View and download past contracts.\n' +
-    '🎨 <b>/custom_template:</b> Opens a visual editor to completely customize your contract layout.\n\n',
+    '1️⃣ <b>New Contract:</b> (/new_contract) Opens a web form to create a new contract.\n' +
+    '2️⃣ <b>My Contracts:</b> (/my_contracts) View and download past contracts.\n' +
+    '3️⃣ <b>Settings:</b> (/settings) Edit your default profile, address, and VAT ID.\n' +
+    '4️⃣ <b>Web Dashboard:</b> (/dashboard) Open your full dashboard in a browser.\n' +
+    '5️⃣ <b>Custom Template:</b> (/custom_template) Completely customize your contract layout.\n',
     { parse_mode: 'HTML', ...persistentKeyboard }
   );
 });
@@ -262,7 +263,15 @@ bot.start(async (ctx) => {
   const { data } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
   
   if (data) {
-    ctx.reply(`Welcome back, ${data.full_name}!\n\nSelect an option below or send /new_contract to create a contract.`, persistentKeyboard);
+    ctx.reply(
+      `Welcome back, <b>${data.full_name}</b>!\n\n` +
+      `Please select an option from the menu below:\n\n` +
+      `1️⃣ <b>New Contract</b> (/new_contract)\n` +
+      `2️⃣ <b>My Contracts</b> (/my_contracts)\n` +
+      `3️⃣ <b>Settings</b> (/settings)\n` +
+      `4️⃣ <b>Web Dashboard</b> (/dashboard)`,
+      { parse_mode: 'HTML', ...persistentKeyboard }
+    );
   } else {
     const frontendUrl = getFrontendUrl();
     const webAppUrl = `${frontendUrl}/profile?id=${ctx.chat.id}`;
@@ -367,7 +376,14 @@ bot.hears('🌐 Web Dashboard', dashboardHandler);
 
 // Fallback for non-scene messages
 bot.on('text', (ctx) => {
-  ctx.reply('To begin, please select a command from the menu below:\n\n👉 /new_contract\n👉 /settings\n👉 /dashboard', persistentKeyboard);
+  ctx.reply(
+    `To begin, please select a command from the menu below:\n\n` +
+    `1️⃣ <b>New Contract</b> (/new_contract)\n` +
+    `2️⃣ <b>My Contracts</b> (/my_contracts)\n` +
+    `3️⃣ <b>Settings</b> (/settings)\n` +
+    `4️⃣ <b>Web Dashboard</b> (/dashboard)`,
+    { parse_mode: 'HTML', ...persistentKeyboard }
+  );
 });
 
 // Global Error Handler to prevent crashes
