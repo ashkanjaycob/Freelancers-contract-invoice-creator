@@ -420,6 +420,7 @@ function ContractForm() {
               <div>
                 <label className={labelClass}>Governing Law (Country) *</label>
                 <Select
+                  instanceId="country-select"
                   options={countryOptions}
                   value={
                     countryOptions.find(

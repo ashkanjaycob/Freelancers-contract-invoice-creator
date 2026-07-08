@@ -225,6 +225,7 @@ function ProfileForm() {
           <div>
             <label className={labelClass}>Country (Governing Law) *</label>
             <Select 
+              instanceId="country-select-profile"
               options={countryOptions} 
               value={countryOptions.find(o => o.label === formData.country_name) || null} 
               onChange={handleCountryChange}
