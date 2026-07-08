@@ -38,7 +38,11 @@ function ContractForm() {
       tg.ready();
       tg.expand();
       if (tg.initDataUnsafe?.user?.id) {
-        setTelegramId(tg.initDataUnsafe.user.id.toString());
+        const userId = tg.initDataUnsafe.user.id.toString();
+        // Avoid calling setState synchronously during render/effect initialization
+        setTimeout(() => {
+          setTelegramId(userId);
+        }, 0);
       }
     }
   }, []);
@@ -61,7 +65,9 @@ function ContractForm() {
     }
   };
 
-  const handleCountryChange = (selectedOption: any) => {
+  const handleCountryChange = (
+    selectedOption: { label: string; value: string } | null,
+  ) => {
     setFormData((prev) => ({
       ...prev,
       country_name: selectedOption ? selectedOption.label : "",
@@ -137,11 +143,16 @@ function ContractForm() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const tg = (window as any).Telegram?.WebApp;
       try {
-        if (tg?.isVersionAtLeast && tg.isVersionAtLeast('6.2') && tg.showAlert) {
-           tg.showAlert(currentError);
+        if (
+          tg?.isVersionAtLeast &&
+          tg.isVersionAtLeast("6.2") &&
+          tg.showAlert
+        ) {
+          tg.showAlert(currentError);
         } else {
-           alert(currentError);
+          alert(currentError);
         }
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (e) {
         alert(currentError);
       }
@@ -200,7 +211,7 @@ function ContractForm() {
 
   if (status === "success") {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-[var(--tg-theme-secondary-bg-color,#f3f4f6)] text-[var(--tg-theme-text-color,#000)]">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-(--tg-theme-secondary-bg-color,#f3f4f6) text-(--tg-theme-text-color,#000)">
         <div className="w-16 h-16 bg-green-500 text-white rounded-full flex items-center justify-center mb-4 text-3xl">
           ✓
         </div>
@@ -216,15 +227,15 @@ function ContractForm() {
     Number(formData.total_amount || 0) - Number(formData.deposit_amount || 0);
 
   return (
-    <div className="min-h-screen p-4 md:p-8 bg-[var(--tg-theme-secondary-bg-color,#f3f4f6)] text-[var(--tg-theme-text-color,#000)]">
-      <div className="max-w-md mx-auto bg-[var(--tg-theme-bg-color,#fff)] rounded-2xl shadow-sm p-6 border border-[var(--tg-theme-hint-color,#eee)]">
+    <div className="min-h-screen p-4 md:p-8 bg-(--tg-theme-secondary-bg-color,#f3f4f6) text-(--tg-theme-text-color,#000)">
+      <div className="max-w-md mx-auto bg-(--tg-theme-bg-color,#fff) rounded-2xl shadow-sm p-6 border border-(--tg-theme-hint-color,#eee)">
         <h1 className="text-2xl font-bold mb-1 text-center">Fast E Bot</h1>
         <h1 className="text-2xl font-bold mb-6 text-center">New Contract</h1>
         <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           <fieldset disabled={status === "loading"} className="space-y-6">
             {/* Client Details */}
             <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-[var(--tg-theme-button-color,#007bff)] border-b border-[var(--tg-theme-hint-color,#eee)] pb-2">
+              <h2 className="text-lg font-semibold text-(--tg-theme-button-color,#007bff) border-b border-(--tg-theme-hint-color,#eee) pb-2">
                 Client Details
               </h2>
 
@@ -323,7 +334,7 @@ function ContractForm() {
 
             {/* Contract Details */}
             <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-[var(--tg-theme-button-color,#007bff)] border-b border-[var(--tg-theme-hint-color,#eee)] pb-2">
+              <h2 className="text-lg font-semibold text-(--tg-theme-button-color,#007bff) border-b border-(--tg-theme-hint-color,#eee) pb-2">
                 Contract Terms
               </h2>
 
@@ -408,9 +419,9 @@ function ContractForm() {
               </div>
 
               {formData.total_amount && (
-                <div className="p-3 bg-[var(--tg-theme-secondary-bg-color,#f8f9fa)] rounded-lg text-sm border border-[var(--tg-theme-hint-color,#eee)] flex justify-between">
+                <div className="p-3 bg-(--tg-theme-secondary-bg-color,#f8f9fa) rounded-lg text-sm border border-(--tg-theme-hint-color,#eee) flex justify-between">
                   <span className="font-medium">Remaining Balance:</span>
-                  <span className="font-bold text-[var(--tg-theme-button-color,#007bff)]">
+                  <span className="font-bold text-(--tg-theme-button-color,#007bff)">
                     {remainingAmount > 0 ? remainingAmount.toFixed(2) : "0.00"}{" "}
                     {formData.currency}
                   </span>
@@ -484,7 +495,7 @@ function ContractForm() {
             <button
               type="submit"
               disabled={status === "loading"}
-              className="w-full p-4 rounded-xl font-bold text-[var(--tg-theme-button-text-color,#fff)] bg-[var(--tg-theme-button-color,#007bff)] hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="w-full p-4 rounded-xl font-bold text-(--tg-theme-button-text-color,#fff) bg-(--tg-theme-button-color,#007bff) hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {status === "loading" ? "Creating..." : "Create Contract"}
             </button>
