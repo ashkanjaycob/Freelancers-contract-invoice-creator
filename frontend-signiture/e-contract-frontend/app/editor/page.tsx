@@ -136,8 +136,14 @@ function BlockEditor({ block, isEditing, onContentChange, onEditStart, onEditEnd
   }, [isEditing]);
 
   useEffect(() => {
-    if (editor && !isEditing && editor.getHTML() !== block.content) {
-      editor.commands.setContent(block.content);
+    if (editor && !editor.isDestroyed) {
+      try {
+        if (!isEditing && editor.getHTML() !== block.content) {
+          editor.commands.setContent(block.content);
+        }
+      } catch (e) {
+        console.warn("Tiptap editor state transitional error ignored", e);
+      }
     }
   }, [block.content, isEditing, editor]);
 
