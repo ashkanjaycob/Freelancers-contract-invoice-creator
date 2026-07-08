@@ -60,7 +60,7 @@ const connectSheetScene = new Scenes.WizardScene(
     if (ctx.message.text === "❌ Cancel Action") {
       ctx.scene.leave();
       return ctx.reply(
-        "❌ Operation cancelled. You are back at the main menu.",
+        "❌ Operation cancelled.\n\nYour current task has been aborted. Whenever you are ready to begin a new process, please send /start to restart the flow.",
         persistentKeyboard,
       );
     }
@@ -182,11 +182,12 @@ bot.command("custom_template", async (ctx) => {
 });
 
 bot.command("cancel", (ctx) =>
-  ctx.reply("❌ Operation cancelled.", persistentKeyboard),
+  ctx.reply("❌ Operation cancelled.\n\nYour current task has been aborted. Whenever you are ready to begin a new process, please send /start to restart the flow.", persistentKeyboard),
 );
+
 bot.hears("❌ Cancel Action", (ctx) =>
   ctx.reply(
-    "❌ Operation cancelled. You are back at the main menu.",
+    "❌ Operation cancelled.\n\nYour current task has been aborted. Whenever you are ready to begin a new process, please send /start to restart the flow.",
     persistentKeyboard,
   ),
 );
