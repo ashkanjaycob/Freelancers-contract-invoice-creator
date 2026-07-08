@@ -3,10 +3,22 @@ async function generateContractPDF(data) {
 
   let contractBody = '';
 
-  const templateToUse = data.applied_template || data.custom_template;
+  let templateToUse = data.applied_template || data.custom_template;
 
   if (templateToUse) {
-    const normalizedTemplate = templateToUse.replace(/&nbsp;/gi, ' ');
+    try {
+      const blocks = JSON.parse(templateToUse);
+      if (Array.isArray(blocks)) {
+        templateToUse = blocks.map(b => b.content).join('\n<br>\n');
+      }
+    } catch(e) {
+      // Legacy HTML string, continue as normal
+    }
+
+    // Strip Tiptap variable span wrappers, keeping only the inner text (e.g. [Employer Name])
+    const strippedTemplate = templateToUse.replace(/<span[^>]*data-variable="[^"]*"[^>]*>([^<]*)<\/span>/gi, '$1');
+
+    const normalizedTemplate = strippedTemplate.replace(/&nbsp;/gi, ' ');
     const parsedText = normalizedTemplate
       .replace(/\[Date\]/gi, new Date().toLocaleDateString('en-GB'))
       .replace(/\[Employer Name\]/gi, data.employer_name || '')
