@@ -130,36 +130,16 @@ const VARIABLES = [
 ];
 
 const defaultBlocks: Block[] = [
-  {
-    id: "1",
-    content:
-      '<h2>Independent Contractor Agreement</h2><p>Effective Date: <span data-variable="Date" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Date]</span></p>',
-  },
-  {
-    id: "2",
-    content:
-      '<h3>Article 1: The Parties</h3><p>This Agreement is entered into by and between:</p><p><strong>Client:</strong> <span data-variable="Employer Name" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Name]</span></p><p>Address: <span data-variable="Employer Address" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Address]</span></p><p>VAT/Tax ID: <span data-variable="Employer VAT" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer VAT]</span></p><p>Email: <span data-variable="Employer Email" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Email]</span></p>',
-  },
-  {
-    id: "3",
-    content:
-      '<p><strong>Independent Contractor:</strong> <span data-variable="Contractor Name" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Name]</span></p><p>Address: <span data-variable="Contractor Address" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Address]</span></p><p>VAT/Tax ID: <span data-variable="Contractor VAT" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor VAT]</span></p><p>Email: <span data-variable="Contractor Email" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Email]</span></p>',
-  },
-  {
-    id: "4",
-    content:
-      '<h3>Article 2: Scope of Services</h3><p>The Contractor agrees to provide the following services: <span data-variable="Service Description" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Service Description]</span></p>',
-  },
-  {
-    id: "5",
-    content:
-      '<h3>Article 3: Compensation</h3><p><strong>Total Fee:</strong> <span data-variable="Total Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Total Amount]</span></p><p><strong>Deposit:</strong> <span data-variable="Deposit Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Deposit Amount]</span></p><p><strong>Remaining:</strong> <span data-variable="Remaining Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Remaining Amount]</span></p>',
-  },
-  {
-    id: "6",
-    content:
-      '<h3>Article 4: Governing Law</h3><p>Governed by the laws of <span data-variable="Country" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Country]</span>.</p>',
-  },
+  { id: "1", content: '<h2>Independent Contractor Agreement</h2><p>Effective Date: <span data-variable="Date" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Date]</span></p>' },
+  { id: "2", content: '<h3>Article 1: The Parties</h3><p>This Agreement is entered into by and between:</p><br><p><strong>Client:</strong> <span data-variable="Employer Name" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Name]</span></p><p>Address: <span data-variable="Employer Address" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Address]</span></p><p>VAT/Tax ID: <span data-variable="Employer VAT" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer VAT]</span></p><p>Email: <span data-variable="Employer Email" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Email]</span> | Phone: <span data-variable="Employer Phone" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Phone]</span></p>' },
+  { id: "3", content: '<p><strong>Independent Contractor:</strong> <span data-variable="Contractor Name" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Name]</span></p><p>Address: <span data-variable="Contractor Address" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Address]</span></p><p>VAT/Tax ID: <span data-variable="Contractor VAT" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor VAT]</span></p><p>Email: <span data-variable="Contractor Email" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Email]</span> | Phone: <span data-variable="Contractor Phone" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Phone]</span></p>' },
+  { id: "4", content: '<h3>Article 2: Scope of Services</h3><p>The Contractor agrees to provide the following services to the Client with the highest professional standards:</p><br><p><em><span data-variable="Service Description" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Service Description]</span></em></p><br><p>(Any additional details or specifications will be attached as an addendum to this Agreement).</p>' },
+  { id: "5", content: '<h3>Article 3: Compensation & Payment Terms</h3><p><strong>Total Fee:</strong> For the services rendered, the Client agrees to pay the Contractor a total of <strong><span data-variable="Total Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Total Amount]</span></strong>, exclusive of VAT (if applicable).</p><p><strong>Upfront Deposit:</strong> A non-refundable deposit of <strong><span data-variable="Deposit Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Deposit Amount]</span></strong> is required before the commencement of any work.</p><p><strong>Remaining Balance (Net 14):</strong> The remaining balance of <strong><span data-variable="Remaining Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Remaining Amount]</span></strong> shall be paid within 14 days upon delivery of the final invoice. Late payments may be subject to statutory late payment interest.</p>' },
+  { id: "6", content: '<h3>Article 4: Independent Contractor Status</h3><p>The Parties expressly agree that the Contractor is an independent entity. This Agreement does not create an employer-employee relationship, partnership, or joint venture. The Contractor is solely responsible for paying their own local taxes, social security, and insurance.</p>' },
+  { id: "7", content: '<h3>Article 5: Intellectual Property</h3><p>Upon full and final payment of all fees outlined in Article 3, all intellectual property rights, copyrights, and ownership of the final deliverables shall be fully and permanently transferred to the Client.</p>' },
+  { id: "8", content: '<h3>Article 6: Confidentiality & GDPR Compliance</h3><p>The Contractor agrees to keep all proprietary business information of the Client strictly confidential. Both Parties agree to comply fully with the General Data Protection Regulation (GDPR) regarding the processing of any personal data under this Agreement.</p>' },
+  { id: "9", content: '<h3>Article 7: Termination</h3><p>Either Party may terminate this Agreement at any time by providing a 14-day written notice. In the event of termination, the Client shall compensate the Contractor for all services satisfactorily performed up to the date of termination.</p>' },
+  { id: "10", content: '<h3>Article 8: Governing Law</h3><p>This Agreement shall be governed by and construed in accordance with the laws of <strong><span data-variable="Country" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Country]</span></strong>. Any disputes arising from this Agreement shall be subject to the exclusive jurisdiction of its courts.</p>' }
 ];
 
 // --- Block Editor Component ---
