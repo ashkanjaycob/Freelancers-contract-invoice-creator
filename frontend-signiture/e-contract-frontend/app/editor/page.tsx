@@ -43,32 +43,33 @@ type Block = {
   content: string;
 };
 
+const tgBlue = 'var(--tg-theme-button-color, #3b82f6)';
 const VARIABLES = [
-  { label: 'Date', color: '#8b5cf6' }, // Purple
-  { label: 'Employer Name', color: '#3b82f6' }, // Blue
-  { label: 'Employer Address', color: '#3b82f6' },
-  { label: 'Employer VAT', color: '#3b82f6' },
-  { label: 'Employer Email', color: '#3b82f6' },
-  { label: 'Employer Phone', color: '#3b82f6' },
-  { label: 'Contractor Name', color: '#10b981' }, // Green
-  { label: 'Contractor Address', color: '#10b981' },
-  { label: 'Contractor VAT', color: '#10b981' },
-  { label: 'Contractor Email', color: '#10b981' },
-  { label: 'Contractor Phone', color: '#10b981' },
-  { label: 'Service Description', color: '#f59e0b' }, // Yellow
-  { label: 'Total Amount', color: '#ef4444' }, // Red
-  { label: 'Deposit Amount', color: '#ef4444' },
-  { label: 'Remaining Amount', color: '#ef4444' },
-  { label: 'Country', color: '#6366f1' } // Indigo
+  { label: 'Date', color: tgBlue },
+  { label: 'Employer Name', color: tgBlue },
+  { label: 'Employer Address', color: tgBlue },
+  { label: 'Employer VAT', color: tgBlue },
+  { label: 'Employer Email', color: tgBlue },
+  { label: 'Employer Phone', color: tgBlue },
+  { label: 'Contractor Name', color: tgBlue },
+  { label: 'Contractor Address', color: tgBlue },
+  { label: 'Contractor VAT', color: tgBlue },
+  { label: 'Contractor Email', color: tgBlue },
+  { label: 'Contractor Phone', color: tgBlue },
+  { label: 'Service Description', color: tgBlue },
+  { label: 'Total Amount', color: tgBlue },
+  { label: 'Deposit Amount', color: tgBlue },
+  { label: 'Remaining Amount', color: tgBlue },
+  { label: 'Country', color: tgBlue }
 ];
 
 const defaultBlocks: Block[] = [
-  { id: '1', content: '<h2>Independent Contractor Agreement</h2><p>Effective Date: <span data-variable="Date" color="#8b5cf6">[Date]</span></p>' },
-  { id: '2', content: '<h3>Article 1: The Parties</h3><p>This Agreement is entered into by and between:</p><p><strong>Client:</strong> <span data-variable="Employer Name" color="#3b82f6">[Employer Name]</span></p><p>Address: <span data-variable="Employer Address" color="#3b82f6">[Employer Address]</span></p><p>VAT/Tax ID: <span data-variable="Employer VAT" color="#3b82f6">[Employer VAT]</span></p><p>Email: <span data-variable="Employer Email" color="#3b82f6">[Employer Email]</span></p>' },
-  { id: '3', content: '<p><strong>Independent Contractor:</strong> <span data-variable="Contractor Name" color="#10b981">[Contractor Name]</span></p><p>Address: <span data-variable="Contractor Address" color="#10b981">[Contractor Address]</span></p><p>VAT/Tax ID: <span data-variable="Contractor VAT" color="#10b981">[Contractor VAT]</span></p><p>Email: <span data-variable="Contractor Email" color="#10b981">[Contractor Email]</span></p>' },
-  { id: '4', content: '<h3>Article 2: Scope of Services</h3><p>The Contractor agrees to provide the following services: <span data-variable="Service Description" color="#f59e0b">[Service Description]</span></p>' },
-  { id: '5', content: '<h3>Article 3: Compensation</h3><p><strong>Total Fee:</strong> <span data-variable="Total Amount" color="#ef4444">[Total Amount]</span></p><p><strong>Deposit:</strong> <span data-variable="Deposit Amount" color="#ef4444">[Deposit Amount]</span></p><p><strong>Remaining:</strong> <span data-variable="Remaining Amount" color="#ef4444">[Remaining Amount]</span></p>' },
-  { id: '6', content: '<h3>Article 4: Governing Law</h3><p>Governed by the laws of <span data-variable="Country" color="#6366f1">[Country]</span>.</p>' }
+  { id: '1', content: '<h2>Independent Contractor Agreement</h2><p>Effective Date: <span data-variable="Date" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Date]</span></p>' },
+  { id: '2', content: '<h3>Article 1: The Parties</h3><p>This Agreement is entered into by and between:</p><p><strong>Client:</strong> <span data-variable="Employer Name" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Name]</span></p><p>Address: <span data-variable="Employer Address" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Address]</span></p><p>VAT/Tax ID: <span data-variable="Employer VAT" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer VAT]</span></p><p>Email: <span data-variable="Employer Email" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Employer Email]</span></p>' },
+  { id: '3', content: '<p><strong>Independent Contractor:</strong> <span data-variable="Contractor Name" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Name]</span></p><p>Address: <span data-variable="Contractor Address" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Address]</span></p><p>VAT/Tax ID: <span data-variable="Contractor VAT" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor VAT]</span></p><p>Email: <span data-variable="Contractor Email" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Contractor Email]</span></p>' },
+  { id: '4', content: '<h3>Article 2: Scope of Services</h3><p>The Contractor agrees to provide the following services: <span data-variable="Service Description" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Service Description]</span></p>' },
+  { id: '5', content: '<h3>Article 3: Compensation</h3><p><strong>Total Fee:</strong> <span data-variable="Total Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Total Amount]</span></p><p><strong>Deposit:</strong> <span data-variable="Deposit Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Deposit Amount]</span></p><p><strong>Remaining:</strong> <span data-variable="Remaining Amount" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Remaining Amount]</span></p>' },
+  { id: '6', content: '<h3>Article 4: Governing Law</h3><p>Governed by the laws of <span data-variable="Country" style="background-color: var(--tg-theme-button-color, #3b82f6)">[Country]</span>.</p>' }
 ];
 
 // --- Block Editor Component ---
@@ -77,10 +78,11 @@ interface BlockEditorProps {
   isEditing: boolean;
   onContentChange: (content: string) => void;
   onEditStart: () => void;
+  onEditEnd: () => void;
   onDelete: () => void;
 }
 
-function BlockEditor({ block, isEditing, onContentChange, onEditStart, onDelete }: BlockEditorProps) {
+function BlockEditor({ block, isEditing, onContentChange, onEditStart, onEditEnd, onDelete }: BlockEditorProps) {
   const editor = useEditor({
     extensions: [StarterKit, VariableChip],
     content: block.content,
@@ -105,12 +107,15 @@ function BlockEditor({ block, isEditing, onContentChange, onEditStart, onDelete 
   };
 
   return (
-    <div className={`p-4 bg-white border rounded-xl transition-all ${isEditing ? 'border-blue-500 shadow-md ring-2 ring-blue-100' : 'border-gray-200 hover:border-gray-300'}`}>
+    <div className={`p-4 bg-[var(--tg-theme-bg-color,#fff)] border rounded-xl transition-all ${isEditing ? 'border-[var(--tg-theme-button-color,#3b82f6)] shadow-md ring-1 ring-[var(--tg-theme-button-color,#3b82f6)]' : 'border-[var(--tg-theme-hint-color,#eee)]'}`}>
       {isEditing ? (
         <div className="mb-4">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Editing Block</span>
-            <button onClick={() => onDelete()} className="text-red-500 hover:text-red-700 text-sm font-bold bg-red-50 px-3 py-1 rounded-md">Delete Block</button>
+            <span className="text-xs font-semibold text-[var(--tg-theme-hint-color,#aaa)] uppercase tracking-wider">Editing Block</span>
+            <div className="flex gap-2">
+              <button onClick={() => onEditEnd()} className="text-[var(--tg-theme-button-text-color,#fff)] text-xs font-bold bg-[var(--tg-theme-button-color,#007bff)] px-3 py-1.5 rounded-md hover:opacity-90">Done</button>
+              <button onClick={() => onDelete()} className="text-red-500 hover:bg-red-50 text-xs font-bold px-3 py-1.5 rounded-md border border-red-200">Delete</button>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2 mb-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
             <span className="text-xs text-gray-500 w-full mb-1">Click a chip to insert at cursor:</span>
@@ -139,6 +144,27 @@ function BlockEditor({ block, isEditing, onContentChange, onEditStart, onDelete 
   );
 }
 
+// --- Preview Modal Component ---
+function PreviewModal({ blocks, onClose }: { blocks: Block[], onClose: () => void }) {
+  const combinedHtml = blocks.map(b => b.content).join('<br/>');
+  // Strip the variable spans just like the PDF generator does
+  const cleanHtml = combinedHtml.replace(/<span[^>]*data-variable="[^"]*"[^>]*>([^<]*)<\/span>/gi, '$1');
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+      <div className="bg-[var(--tg-theme-bg-color,#fff)] w-full max-w-2xl max-h-[80vh] rounded-xl shadow-xl flex flex-col overflow-hidden">
+        <div className="p-4 border-b border-[var(--tg-theme-hint-color,#eee)] flex justify-between items-center">
+          <h2 className="text-lg font-bold">Contract Preview</h2>
+          <button onClick={onClose} className="text-xl font-bold text-gray-500 hover:text-gray-800">&times;</button>
+        </div>
+        <div className="p-6 overflow-y-auto prose max-w-none" dangerouslySetInnerHTML={{ __html: cleanHtml }} />
+        <div className="p-4 border-t bg-gray-50 flex justify-end">
+          <button onClick={onClose} className="px-4 py-2 bg-[var(--tg-theme-button-color,#3b82f6)] text-white rounded-lg font-bold">Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // --- Main Page Component ---
 function EditorComponent() {
@@ -150,6 +176,7 @@ function EditorComponent() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     const fetchTemplate = async () => {
@@ -176,10 +203,10 @@ function EditorComponent() {
             setBlocks([{ id: 'legacy-1', content: data.template }]);
           }
         } else {
-          setBlocks(defaultBlocks);
+          setBlocks(defaultBlocks.map(b => ({ ...b })));
         }
       } catch (err) {
-        setBlocks(defaultBlocks);
+        setBlocks(defaultBlocks.map(b => ({ ...b })));
       } finally {
         setLoading(false);
       }
@@ -244,7 +271,7 @@ function EditorComponent() {
 
   const resetToDefault = () => {
     if (window.confirm("Are you sure you want to reset to the default template? This cannot be undone.")) {
-      setBlocks(defaultBlocks);
+      setBlocks(defaultBlocks.map(b => ({ ...b })));
       setEditingBlockId(null);
     }
   };
@@ -255,18 +282,21 @@ function EditorComponent() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20 text-(--tg-theme-text-color,#000)">
-      <div className="sticky top-0 z-50 bg-white border-b shadow-sm px-4 py-3 flex justify-between items-center">
-        <h1 className="text-xl font-bold text-gray-800">Customize Template</h1>
+      <div className="sticky top-0 z-50 bg-[var(--tg-theme-bg-color,#fff)] border-b shadow-sm px-4 py-3 flex justify-between items-center">
+        <h1 className="text-xl font-bold">Customize Template</h1>
         <div className="flex items-center gap-3">
-          <button onClick={resetToDefault} className="text-sm font-medium text-gray-500 hover:text-red-500 transition-colors">
-            Reset Default
+          <button onClick={() => setShowPreview(true)} className="text-sm font-medium text-[var(--tg-theme-link-color,#3b82f6)] hover:underline transition-colors">
+            Preview
+          </button>
+          <button onClick={resetToDefault} className="text-sm font-medium text-[var(--tg-theme-hint-color,#999)] hover:text-red-500 transition-colors">
+            Reset
           </button>
           <button 
             onClick={handleSave} 
             disabled={saving}
-            className="px-5 py-2 bg-(--tg-theme-button-color,#007bff) hover:opacity-90 text-(--tg-theme-button-text-color,#fff) font-bold rounded-lg shadow disabled:opacity-50 transition-all"
+            className="px-5 py-2 bg-[var(--tg-theme-button-color,#007bff)] hover:opacity-90 text-[var(--tg-theme-button-text-color,#fff)] font-bold rounded-lg shadow disabled:opacity-50 transition-all"
           >
-            {saving ? 'Saving...' : 'Save Template'}
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>
@@ -278,12 +308,12 @@ function EditorComponent() {
       )}
 
       <div className="max-w-4xl mx-auto mt-8 px-4">
-        <div className="bg-blue-50 border border-blue-100 text-blue-800 p-4 rounded-xl mb-8">
-          <h3 className="font-bold mb-1">How to use:</h3>
-          <ul className="text-sm space-y-1 ml-4 list-disc">
-            <li>Drag blocks up and down using the <code>⋮⋮</code> handle on the left.</li>
+        <div className="bg-[var(--tg-theme-secondary-bg-color,#f3f4f6)] border border-[var(--tg-theme-hint-color,#ddd)] p-4 rounded-xl mb-8">
+          <h3 className="font-bold mb-1 text-sm uppercase text-[var(--tg-theme-hint-color,#888)]">How to use:</h3>
+          <ul className="text-sm space-y-1 ml-4 list-disc text-[var(--tg-theme-text-color,#000)] opacity-90">
+            <li>Drag blocks up and down using the <code>⋮⋮</code> handle.</li>
             <li>Click anywhere inside a block to edit its text.</li>
-            <li>When editing, click the colored variable chips to insert them. Once inserted, you can drag the chips around inside the text!</li>
+            <li>Click colored chips to insert variables, then drag them around!</li>
           </ul>
         </div>
 
@@ -313,6 +343,7 @@ function EditorComponent() {
                             block={block} 
                             isEditing={editingBlockId === block.id}
                             onEditStart={() => setEditingBlockId(block.id)}
+                            onEditEnd={() => setEditingBlockId(null)}
                             onContentChange={(content: string) => updateBlockContent(block.id, content)}
                             onDelete={() => deleteBlock(block.id)}
                           />
@@ -335,12 +366,14 @@ function EditorComponent() {
           Add New Section Block
         </button>
       </div>
+      
+      {showPreview && <PreviewModal blocks={blocks} onClose={() => setShowPreview(false)} />}
 
       <style dangerouslySetInnerHTML={{__html: `
-        .ProseMirror { min-height: 24px; outline: none; }
-        .ProseMirror p { margin-bottom: 0.5em; }
-        .ProseMirror h2 { font-size: 1.5em; font-weight: bold; margin-bottom: 0.5em; color: black; }
-        .ProseMirror h3 { font-size: 1.17em; font-weight: bold; margin-bottom: 0.5em; text-transform: uppercase; color: #444; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+        .ProseMirror { min-height: 24px; outline: none; color: var(--tg-theme-text-color, #000); }
+        .ProseMirror p { margin-bottom: 0.5em; font-size: 15px; }
+        .ProseMirror h2 { font-size: 18px; font-weight: bold; margin-bottom: 0.5em; }
+        .ProseMirror h3 { font-size: 16px; font-weight: bold; margin-bottom: 0.5em; text-transform: uppercase; border-bottom: 1px solid var(--tg-theme-hint-color, #eee); padding-bottom: 4px; }
         .ProseMirror strong { font-weight: bold; }
         .ProseMirror em { font-style: italic; }
       `}} />
