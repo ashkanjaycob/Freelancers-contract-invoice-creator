@@ -1,6 +1,9 @@
 'use client';
 import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Select from 'react-select';
+import countryList from 'react-select-country-list';
+import { useMemo } from 'react';
 
 function ContractForm() {
   const searchParams = useSearchParams();
@@ -22,6 +25,7 @@ function ContractForm() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const countryOptions = useMemo(() => countryList().getData(), []);
 
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,6 +48,17 @@ function ContractForm() {
       setFormErrors(prev => {
         const newErrors = { ...prev };
         delete newErrors[name];
+        return newErrors;
+      });
+    }
+  };
+
+  const handleCountryChange = (selectedOption: any) => {
+    setFormData(prev => ({ ...prev, country_name: selectedOption ? selectedOption.label : '' }));
+    if (formErrors['country_name']) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors['country_name'];
         return newErrors;
       });
     }
@@ -237,7 +252,40 @@ function ContractForm() {
 
             <div>
               <label className={labelClass}>Governing Law (Country) *</label>
-              <input required type="text" name="country_name" value={formData.country_name} onChange={handleChange} className={getInputClass('country_name')} placeholder="United States" />
+              <Select 
+                options={countryOptions} 
+                value={countryOptions.find(o => o.label === formData.country_name) || null} 
+                onChange={handleCountryChange}
+                styles={{
+                  control: (base) => ({
+                    ...base,
+                    padding: '2px',
+                    borderRadius: '0.75rem',
+                    borderColor: formErrors.country_name ? 'rgb(239, 68, 68)' : 'var(--tg-theme-hint-color,#ccc)',
+                    backgroundColor: 'var(--tg-theme-bg-color,#fff)',
+                    color: 'var(--tg-theme-text-color,#000)',
+                  }),
+                  menu: (base) => ({
+                    ...base,
+                    backgroundColor: 'var(--tg-theme-bg-color,#fff)',
+                    zIndex: 9999
+                  }),
+                  option: (base, state) => ({
+                    ...base,
+                    backgroundColor: state.isFocused ? 'var(--tg-theme-secondary-bg-color,#f3f4f6)' : 'var(--tg-theme-bg-color,#fff)',
+                    color: 'var(--tg-theme-text-color,#000)',
+                  }),
+                  singleValue: (base) => ({
+                    ...base,
+                    color: 'var(--tg-theme-text-color,#000)',
+                  }),
+                  input: (base) => ({
+                    ...base,
+                    color: 'var(--tg-theme-text-color,#000)',
+                  })
+                }}
+                placeholder="Search and select..."
+              />
               {formErrors.country_name && <p className="text-red-500 text-xs mt-1">{formErrors.country_name}</p>}
             </div>
           </div>

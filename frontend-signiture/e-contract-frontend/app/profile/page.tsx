@@ -1,6 +1,9 @@
 'use client';
 import React, { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Select from 'react-select';
+import countryList from 'react-select-country-list';
+import { useMemo } from 'react';
 
 function ProfileForm() {
   const searchParams = useSearchParams();
@@ -20,8 +23,8 @@ function ProfileForm() {
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
-
-  const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const countryOptions = useMemo(() => countryList().getData(), []);
 
   useEffect(() => {
     // Try to get the user ID from Telegram Web App context if available
@@ -63,6 +66,25 @@ function ProfileForm() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+    if (formErrors[name]) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
+    }
+  };
+
+  const handleCountryChange = (selectedOption: any) => {
+    setFormData(prev => ({ ...prev, country_name: selectedOption ? selectedOption.label : '' }));
+    if (formErrors['country_name']) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors['country_name'];
+        return newErrors;
+      });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -74,11 +96,11 @@ function ProfileForm() {
     }
 
     // Validation
-    const errors: Record<string, boolean> = {};
+    const errors: Record<string, string> = {};
     const requiredFields = ['full_name', 'address', 'vat_id', 'email', 'phone', 'country_name', 'default_service'];
     requiredFields.forEach(field => {
       if (!formData[field as keyof typeof formData] || String(formData[field as keyof typeof formData]).trim() === '') {
-        errors[field] = true;
+        errors[field] = 'This field is required';
       }
     });
 
@@ -198,7 +220,41 @@ function ProfileForm() {
 
           <div>
             <label className={labelClass}>Country (Governing Law) *</label>
-            <input required type="text" name="country_name" value={formData.country_name} onChange={handleChange} className={getInputClass('country_name')} placeholder="United States" />
+            <Select 
+              options={countryOptions} 
+              value={countryOptions.find(o => o.label === formData.country_name) || null} 
+              onChange={handleCountryChange}
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  padding: '2px',
+                  borderRadius: '0.75rem',
+                  borderColor: formErrors.country_name ? 'rgb(239, 68, 68)' : 'var(--tg-theme-hint-color,#ccc)',
+                  backgroundColor: 'var(--tg-theme-bg-color,#fff)',
+                  color: 'var(--tg-theme-text-color,#000)',
+                }),
+                menu: (base) => ({
+                  ...base,
+                  backgroundColor: 'var(--tg-theme-bg-color,#fff)',
+                  zIndex: 9999
+                }),
+                option: (base, state) => ({
+                  ...base,
+                  backgroundColor: state.isFocused ? 'var(--tg-theme-secondary-bg-color,#f3f4f6)' : 'var(--tg-theme-bg-color,#fff)',
+                  color: 'var(--tg-theme-text-color,#000)',
+                }),
+                singleValue: (base) => ({
+                  ...base,
+                  color: 'var(--tg-theme-text-color,#000)',
+                }),
+                input: (base) => ({
+                  ...base,
+                  color: 'var(--tg-theme-text-color,#000)',
+                })
+              }}
+              placeholder="Search and select..."
+            />
+            {formErrors.country_name && <p className="text-red-500 text-xs mt-1">{formErrors.country_name}</p>}
           </div>
 
           <div>
