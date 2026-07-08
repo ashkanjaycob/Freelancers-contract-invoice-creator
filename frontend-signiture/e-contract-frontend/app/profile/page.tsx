@@ -111,10 +111,14 @@ function ProfileForm() {
       // Show native alert in miniapp
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const tg = (window as any).Telegram?.WebApp;
-      if (tg?.showAlert) {
-         tg.showAlert('Please fill in all required fields.');
-      } else {
-         alert('Please fill in all required fields.');
+      try {
+        if (tg?.showAlert) {
+           tg.showAlert('Please fill in all required fields.');
+        } else {
+           alert('Please fill in all required fields.');
+        }
+      } catch (e) {
+        alert('Please fill in all required fields.');
       }
       return;
     }

@@ -136,9 +136,13 @@ function ContractForm() {
       // Show native alert in miniapp
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const tg = (window as any).Telegram?.WebApp;
-      if (tg?.showAlert) {
-        tg.showAlert(currentError);
-      } else {
+      try {
+        if (tg?.showAlert) {
+           tg.showAlert(currentError);
+        } else {
+           alert(currentError);
+        }
+      } catch (e) {
         alert(currentError);
       }
       return;
