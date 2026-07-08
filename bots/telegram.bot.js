@@ -31,7 +31,7 @@ const connectSheetScene = new Scenes.WizardScene(
       { parse_mode: 'HTML', ...Markup.keyboard([['❌ Cancel Action']]).resize() }
     );
     await ctx.reply(
-      `<code>function doPost(e) {
+      `<pre><code class="language-javascript">function doPost(e) {
   try {
     var data = JSON.parse(e.postData.contents);
     var sheetUrl = "Check Email/Telegram";
@@ -47,7 +47,7 @@ const connectSheetScene = new Scenes.WizardScene(
   } catch (error) {
     return ContentService.createTextOutput("Error: " + error.toString());
   }
-}</code>`,
+}</code></pre>`,
       { parse_mode: 'HTML' }
     );
     return ctx.wizard.next();
