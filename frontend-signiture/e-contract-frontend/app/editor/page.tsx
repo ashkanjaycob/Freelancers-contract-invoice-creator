@@ -4,11 +4,33 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Node, mergeAttributes } from '@tiptap/core';
 
 // --- Tiptap Variable Chip Extension ---
+const VariableChipComponent = (props: any) => {
+  return (
+    <NodeViewWrapper as="span" style={{ display: 'inline-block', position: 'relative' }} className="group">
+      <span 
+        data-variable={props.node.attrs.label}
+        className="inline-flex items-center px-2 py-0.5 text-xs font-bold text-[var(--tg-theme-button-text-color,#fff)] rounded-md mx-1 shadow-sm cursor-grab active:cursor-grabbing"
+        style={{ backgroundColor: props.node.attrs.color }}
+      >
+        [{props.node.attrs.label}]
+        <span 
+          contentEditable={false}
+          onClick={() => props.deleteNode()} 
+          className="ml-1 cursor-pointer text-white hover:text-red-200 px-1 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity select-none"
+          title="Remove Variable"
+        >
+          &times;
+        </span>
+      </span>
+    </NodeViewWrapper>
+  );
+};
+
 const VariableChip = Node.create({
   name: 'variableChip',
   group: 'inline',
@@ -31,9 +53,13 @@ const VariableChip = Node.create({
   renderHTML({ HTMLAttributes }) {
     return ['span', mergeAttributes(HTMLAttributes, { 
       'data-variable': HTMLAttributes.label,
-      class: 'inline-block px-2 py-1 text-xs font-bold text-white rounded-md mx-1 shadow-sm cursor-grab active:cursor-grabbing select-none',
+      class: 'inline-block px-2 py-1 text-xs font-bold text-white rounded-md mx-1 shadow-sm',
       style: `background-color: ${HTMLAttributes.color};`
     }), `[${HTMLAttributes.label}]`]
+  },
+
+  addNodeView() {
+    return ReactNodeViewRenderer(VariableChipComponent);
   },
 });
 
