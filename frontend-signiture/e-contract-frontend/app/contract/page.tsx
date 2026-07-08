@@ -137,7 +137,7 @@ function ContractForm() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const tg = (window as any).Telegram?.WebApp;
       try {
-        if (tg?.showAlert) {
+        if (tg?.isVersionAtLeast && tg.isVersionAtLeast('6.2') && tg.showAlert) {
            tg.showAlert(currentError);
         } else {
            alert(currentError);
