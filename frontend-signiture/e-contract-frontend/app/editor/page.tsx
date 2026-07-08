@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { useEditor, EditorContent, ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react';
@@ -10,23 +10,40 @@ import { Node, mergeAttributes } from '@tiptap/core';
 
 // --- Tiptap Variable Chip Extension ---
 const VariableChipComponent = (props: any) => {
+  const [showTooltip, setShowTooltip] = useState(false);
+  const lastClickRef = useRef(0);
+
+  const handleInteraction = (e: React.MouseEvent | React.TouchEvent) => {
+    // We don't preventDefault so dragging still works
+    const now = Date.now();
+    if (now - lastClickRef.current < 350) {
+      // Double tap/click
+      props.deleteNode();
+    } else {
+      // Single tap/click
+      lastClickRef.current = now;
+      setShowTooltip(true);
+      setTimeout(() => setShowTooltip(false), 2000);
+    }
+  };
+
   return (
     <NodeViewWrapper as="span" style={{ display: 'inline-block', position: 'relative' }} className="group">
       <span 
         data-variable={props.node.attrs.label}
-        className="inline-flex items-center px-2 py-0.5 text-xs font-bold text-[var(--tg-theme-button-text-color,#fff)] rounded-md mx-1 shadow-sm cursor-grab active:cursor-grabbing"
+        onClick={handleInteraction}
+        onTouchEnd={handleInteraction}
+        className="inline-flex items-center px-3 py-1 text-sm font-bold text-[var(--tg-theme-button-text-color,#fff)] rounded-md mx-1 shadow-sm cursor-pointer select-none"
         style={{ backgroundColor: props.node.attrs.color }}
       >
         [{props.node.attrs.label}]
-        <span 
-          contentEditable={false}
-          onClick={() => props.deleteNode()} 
-          className="ml-1 cursor-pointer text-white hover:text-red-200 px-1 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity select-none"
-          title="Remove Variable"
-        >
-          &times;
-        </span>
       </span>
+      {showTooltip && (
+        <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[10px] px-2 py-1 rounded shadow-lg whitespace-nowrap z-50 pointer-events-none transition-opacity">
+          Double tap to delete
+          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-800"></div>
+        </span>
+      )}
     </NodeViewWrapper>
   );
 };
@@ -53,7 +70,7 @@ const VariableChip = Node.create({
   renderHTML({ HTMLAttributes }) {
     return ['span', mergeAttributes(HTMLAttributes, { 
       'data-variable': HTMLAttributes.label,
-      class: 'inline-block px-2 py-1 text-xs font-bold text-white rounded-md mx-1 shadow-sm',
+      class: 'inline-block px-3 py-1 text-sm font-bold text-white rounded-md mx-1 shadow-sm',
       style: `background-color: ${HTMLAttributes.color};`
     }), `[${HTMLAttributes.label}]`]
   },
