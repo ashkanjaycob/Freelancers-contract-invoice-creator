@@ -250,14 +250,24 @@ app.post('/api/save-profile-signature', async (req, res) => {
 
 // Endpoint to save profile from Web App
 app.post('/api/save-profile-webapp', async (req, res) => {
-  const { telegram_id, role, full_name, address, vat_id, email, phone, country_name, default_currency, default_service } = req.body;
+  const { 
+    telegram_id, role, full_name, address, vat_id, email, phone, 
+    country_name, default_currency, default_service,
+    tax_rate, fixed_tax_amount, income_tax_rate
+  } = req.body;
 
   if (!telegram_id || !full_name) {
     return res.status(400).json({ error: 'Missing information' });
   }
 
   try {
-    const dbData = { telegram_id, role, full_name, address, vat_id, email, phone, country_name, default_currency, default_service };
+    const dbData = { 
+      telegram_id, role, full_name, address, vat_id, email, phone, 
+      country_name, default_currency, default_service,
+      tax_rate: tax_rate || 0,
+      fixed_tax_amount: fixed_tax_amount || 0,
+      income_tax_rate: income_tax_rate || 0
+    };
 
     const { error } = await supabase
       .from('users')

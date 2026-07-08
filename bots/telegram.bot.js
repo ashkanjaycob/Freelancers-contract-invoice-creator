@@ -385,8 +385,15 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
       invoiceRecord = newInvoice;
     }
 
+    // Fetch user settings for taxes
+    const { data: userData } = await supabase
+      .from('users')
+      .select('tax_rate, fixed_tax_amount, income_tax_rate')
+      .eq('telegram_id', contractData.payment_ref_number)
+      .single();
+
     // Generate PDF
-    const pdfBuffer = await generateInvoicePDF(contractData, invoiceRecord);
+    const pdfBuffer = await generateInvoicePDF(contractData, invoiceRecord, userData || {});
     
     // Send back to user
     await ctx.replyWithDocument(

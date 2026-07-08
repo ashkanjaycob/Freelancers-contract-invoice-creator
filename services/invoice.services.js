@@ -1,9 +1,20 @@
-async function generateInvoicePDF(contractData, invoiceRecord) {
+async function generateInvoicePDF(contractData, invoiceRecord, userData = {}) {
   const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
 
-  // Determine invoice issue and due dates
+  // Determine invoice issue dates
   const issuedDate = new Date(invoiceRecord.issued_date || Date.now()).toLocaleDateString('en-GB');
   // Note: Due Date calculation removed per user request
+
+  const taxRate = Number(userData.tax_rate) || 0;
+  const fixedTax = Number(userData.fixed_tax_amount) || 0;
+  const incomeTaxRate = Number(userData.income_tax_rate) || 0;
+
+  const subtotal = Number(contractData.total_amount) || 0;
+  const taxAmount = subtotal * (taxRate / 100);
+  const incomeTaxAmount = subtotal * (incomeTaxRate / 100);
+  const deposit = Number(contractData.deposit_amount) || 0;
+
+  const totalDue = subtotal + taxAmount + fixedTax - incomeTaxAmount - deposit;
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -89,15 +100,35 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
         <table class="totals">
           <tr>
             <td>Subtotal:</td>
-            <td>${formatCurrency(contractData.total_amount, contractData.currency)}</td>
+            <td>${formatCurrency(subtotal, contractData.currency)}</td>
           </tr>
+          ${taxAmount > 0 ? `
+          <tr>
+            <td>Standard Tax (${taxRate}%):</td>
+            <td>${formatCurrency(taxAmount, contractData.currency)}</td>
+          </tr>
+          ` : ''}
+          ${fixedTax > 0 ? `
+          <tr>
+            <td>Fixed Tax/Fee:</td>
+            <td>${formatCurrency(fixedTax, contractData.currency)}</td>
+          </tr>
+          ` : ''}
+          ${incomeTaxAmount > 0 ? `
+          <tr>
+            <td>Income/Withholding Tax (${incomeTaxRate}%):</td>
+            <td style="color: red;">-${formatCurrency(incomeTaxAmount, contractData.currency)}</td>
+          </tr>
+          ` : ''}
+          ${deposit > 0 ? `
           <tr>
             <td>Less Deposit Paid:</td>
-            <td style="color: green;">-${formatCurrency(contractData.deposit_amount, contractData.currency)}</td>
+            <td style="color: green;">-${formatCurrency(deposit, contractData.currency)}</td>
           </tr>
+          ` : ''}
           <tr>
             <td><strong>Balance Due:</strong></td>
-            <td><strong>${formatCurrency(contractData.remaining_amount, contractData.currency)}</strong></td>
+            <td><strong>${formatCurrency(totalDue, contractData.currency)}</strong></td>
           </tr>
         </table>
         
