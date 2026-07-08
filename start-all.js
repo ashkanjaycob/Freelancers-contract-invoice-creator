@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const FRONTEND_DIR = '/Users/Ashi/Desktop/fast-e-contract-landing';
+const FRONTEND_DIR = '/Users/Ashi/Desktop/fast-e-contract/frontend-signiture/e-contract-frontend';
 const BACKEND_DIR = '/Users/Ashi/Desktop/fast-e-contract';
 const ENV_PATH = path.join(BACKEND_DIR, '.env');
 
