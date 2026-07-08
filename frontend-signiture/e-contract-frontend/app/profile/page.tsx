@@ -176,7 +176,7 @@ function ProfileForm() {
       <div className="max-w-md mx-auto bg-[var(--tg-theme-bg-color,#fff)] rounded-2xl shadow-sm p-6 border border-[var(--tg-theme-hint-color,#eee)]">
         <h1 className="text-2xl font-bold mb-6 text-center">Setup Profile</h1>
         
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           <fieldset disabled={status === 'loading'} className="space-y-5">
           {/* Role Selection */}
           <div>
@@ -224,6 +224,8 @@ function ProfileForm() {
               options={countryOptions} 
               value={countryOptions.find(o => o.label === formData.country_name) || null} 
               onChange={handleCountryChange}
+              menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+              menuPosition="fixed"
               styles={{
                 control: (base) => ({
                   ...base,
@@ -233,6 +235,7 @@ function ProfileForm() {
                   backgroundColor: 'var(--tg-theme-bg-color,#fff)',
                   color: 'var(--tg-theme-text-color,#000)',
                 }),
+                menuPortal: (base) => ({ ...base, zIndex: 9999 }),
                 menu: (base) => ({
                   ...base,
                   backgroundColor: 'var(--tg-theme-bg-color,#fff)',
