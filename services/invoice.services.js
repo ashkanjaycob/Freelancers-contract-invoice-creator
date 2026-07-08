@@ -3,15 +3,7 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
 
   // Determine invoice issue and due dates
   const issuedDate = new Date(invoiceRecord.issued_date || Date.now()).toLocaleDateString('en-GB');
-  // Default to 14 days if not provided
-  let dueDateStr = '';
-  if (invoiceRecord.due_date) {
-    dueDateStr = new Date(invoiceRecord.due_date).toLocaleDateString('en-GB');
-  } else {
-    const dDate = new Date(invoiceRecord.issued_date || Date.now());
-    dDate.setDate(dDate.getDate() + 14);
-    dueDateStr = dDate.toLocaleDateString('en-GB');
-  }
+  // Note: Due Date calculation removed per user request
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -31,8 +23,9 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
         .info-section h3 { margin-top: 0; margin-bottom: 10px; font-size: 16px; color: #555; text-transform: uppercase; border-bottom: 2px solid #eee; padding-bottom: 5px; }
         .info-section p { margin: 5px 0; line-height: 1.4; }
         table.items { width: 100%; line-height: inherit; text-align: left; border-collapse: collapse; margin-bottom: 30px; }
-        table.items th { background: #f8f8f8; border-bottom: 2px solid #ddd; padding: 10px; color: #333; font-weight: bold; }
-        table.items td { padding: 10px; border-bottom: 1px solid #eee; }
+        table.items th { background: #f0f0f0; border-bottom: 2px solid #ddd; padding: 12px; color: #333; font-weight: bold; }
+        table.items td { padding: 12px; border-bottom: 1px solid #eee; }
+        table.items tbody tr:nth-child(even) { background-color: #f9f9f9; }
         table.items td.right, table.items th.right { text-align: right; }
         table.totals { width: 50%; float: right; border-collapse: collapse; }
         table.totals td { padding: 10px; border-bottom: 1px solid #eee; text-align: right; }
@@ -54,10 +47,6 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
               <tr>
                 <td><strong>Date:</strong></td>
                 <td>${issuedDate}</td>
-              </tr>
-              <tr>
-                <td><strong>Due Date:</strong></td>
-                <td>${dueDateStr}</td>
               </tr>
             </table>
           </div>
@@ -116,7 +105,7 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
 
         <div style="margin-top: 50px;">
           <p><strong>Notes / Payment Terms:</strong></p>
-          <p>Please remit payment by ${dueDateStr}. Thank you for your business!</p>
+          <p>Thank you for your business!</p>
         </div>
 
         <div class="footer">
