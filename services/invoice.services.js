@@ -1,17 +1,20 @@
-async function generateInvoicePDF(contractData, invoiceRecord) {
+async function generateInvoicePDF(contractData, invoiceRecord, userData = {}) {
   const formatCurrency = (num, currencyCode = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(Number(num));
 
-  // Determine invoice issue and due dates
+  // Determine invoice issue dates
   const issuedDate = new Date(invoiceRecord.issued_date || Date.now()).toLocaleDateString('en-GB');
-  // Default to 14 days if not provided
-  let dueDateStr = '';
-  if (invoiceRecord.due_date) {
-    dueDateStr = new Date(invoiceRecord.due_date).toLocaleDateString('en-GB');
-  } else {
-    const dDate = new Date(invoiceRecord.issued_date || Date.now());
-    dDate.setDate(dDate.getDate() + 14);
-    dueDateStr = dDate.toLocaleDateString('en-GB');
-  }
+  // Note: Due Date calculation removed per user request
+
+  const taxRate = Number(userData.tax_rate) || 0;
+  const fixedTax = Number(userData.fixed_tax_amount) || 0;
+  const incomeTaxRate = Number(userData.income_tax_rate) || 0;
+
+  const subtotal = Number(contractData.total_amount) || 0;
+  const taxAmount = subtotal * (taxRate / 100);
+  const incomeTaxAmount = subtotal * (incomeTaxRate / 100);
+  const deposit = Number(contractData.deposit_amount) || 0;
+
+  const totalDue = subtotal + taxAmount + fixedTax - incomeTaxAmount - deposit;
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -31,8 +34,9 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
         .info-section h3 { margin-top: 0; margin-bottom: 10px; font-size: 16px; color: #555; text-transform: uppercase; border-bottom: 2px solid #eee; padding-bottom: 5px; }
         .info-section p { margin: 5px 0; line-height: 1.4; }
         table.items { width: 100%; line-height: inherit; text-align: left; border-collapse: collapse; margin-bottom: 30px; }
-        table.items th { background: #f8f8f8; border-bottom: 2px solid #ddd; padding: 10px; color: #333; font-weight: bold; }
-        table.items td { padding: 10px; border-bottom: 1px solid #eee; }
+        table.items th { background: #f0f0f0; border-bottom: 2px solid #ddd; padding: 12px; color: #333; font-weight: bold; }
+        table.items td { padding: 12px; border-bottom: 1px solid #eee; }
+        table.items tbody tr:nth-child(even) { background-color: #f9f9f9; }
         table.items td.right, table.items th.right { text-align: right; }
         table.totals { width: 50%; float: right; border-collapse: collapse; }
         table.totals td { padding: 10px; border-bottom: 1px solid #eee; text-align: right; }
@@ -54,10 +58,6 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
               <tr>
                 <td><strong>Date:</strong></td>
                 <td>${issuedDate}</td>
-              </tr>
-              <tr>
-                <td><strong>Due Date:</strong></td>
-                <td>${dueDateStr}</td>
               </tr>
             </table>
           </div>
@@ -100,15 +100,35 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
         <table class="totals">
           <tr>
             <td>Subtotal:</td>
-            <td>${formatCurrency(contractData.total_amount, contractData.currency)}</td>
+            <td>${formatCurrency(subtotal, contractData.currency)}</td>
           </tr>
+          ${taxAmount > 0 ? `
+          <tr>
+            <td>Standard Tax (${taxRate}%):</td>
+            <td>${formatCurrency(taxAmount, contractData.currency)}</td>
+          </tr>
+          ` : ''}
+          ${fixedTax > 0 ? `
+          <tr>
+            <td>Fixed Tax/Fee:</td>
+            <td>${formatCurrency(fixedTax, contractData.currency)}</td>
+          </tr>
+          ` : ''}
+          ${incomeTaxAmount > 0 ? `
+          <tr>
+            <td>Income/Withholding Tax (${incomeTaxRate}%):</td>
+            <td style="color: red;">-${formatCurrency(incomeTaxAmount, contractData.currency)}</td>
+          </tr>
+          ` : ''}
+          ${deposit > 0 ? `
           <tr>
             <td>Less Deposit Paid:</td>
-            <td style="color: green;">-${formatCurrency(contractData.deposit_amount, contractData.currency)}</td>
+            <td style="color: green;">-${formatCurrency(deposit, contractData.currency)}</td>
           </tr>
+          ` : ''}
           <tr>
             <td><strong>Balance Due:</strong></td>
-            <td><strong>${formatCurrency(contractData.remaining_amount, contractData.currency)}</strong></td>
+            <td><strong>${formatCurrency(totalDue, contractData.currency)}</strong></td>
           </tr>
         </table>
         
@@ -116,7 +136,7 @@ async function generateInvoicePDF(contractData, invoiceRecord) {
 
         <div style="margin-top: 50px;">
           <p><strong>Notes / Payment Terms:</strong></p>
-          <p>Please remit payment by ${dueDateStr}. Thank you for your business!</p>
+          <p>Thank you for your business!</p>
         </div>
 
         <div class="footer">

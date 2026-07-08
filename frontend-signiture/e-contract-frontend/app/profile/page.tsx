@@ -10,7 +10,7 @@ function ProfileForm() {
   const [telegramId, setTelegramId] = useState<string | null>(searchParams.get('id'));
   
   const [formData, setFormData] = useState({
-    role: 'employer',
+    role: 'contractor',
     full_name: '',
     address: '',
     vat_id: '',
@@ -18,7 +18,10 @@ function ProfileForm() {
     phone: '',
     country_name: '',
     default_currency: 'USD',
-    default_service: ''
+    default_service: '',
+    tax_rate: '',
+    fixed_tax_amount: '',
+    income_tax_rate: ''
   });
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -47,7 +50,7 @@ function ProfileForm() {
         .then(data => {
           if (data.profile) {
             setFormData({
-              role: data.profile.role || 'employer',
+              role: data.profile.role || 'contractor',
               full_name: data.profile.full_name || '',
               address: data.profile.address || '',
               vat_id: data.profile.vat_id || '',
@@ -55,7 +58,10 @@ function ProfileForm() {
               phone: data.profile.phone || '',
               country_name: data.profile.country_name || '',
               default_currency: data.profile.default_currency || 'USD',
-              default_service: data.profile.default_service || ''
+              default_service: data.profile.default_service || '',
+              tax_rate: data.profile.tax_rate?.toString() || '',
+              fixed_tax_amount: data.profile.fixed_tax_amount?.toString() || '',
+              income_tax_rate: data.profile.income_tax_rate?.toString() || ''
             });
           }
         })
@@ -97,7 +103,7 @@ function ProfileForm() {
 
     // Validation
     const errors: Record<string, string> = {};
-    const requiredFields = ['full_name', 'address', 'vat_id', 'email', 'phone', 'country_name', 'default_service'];
+    const requiredFields = ['full_name', 'address', 'vat_id', 'email', 'phone', 'country_name'];
     requiredFields.forEach(field => {
       if (!formData[field as keyof typeof formData] || String(formData[field as keyof typeof formData]).trim() === '') {
         errors[field] = 'This field is required';
@@ -275,8 +281,30 @@ function ProfileForm() {
           </div>
 
           <div>
-            <label className={labelClass}>Services Description *</label>
-            <textarea required name="default_service" value={formData.default_service} onChange={handleChange} rows={3} className={getInputClass('default_service')} placeholder="Web Development & Design Services" />
+            <label className={labelClass}>Default Service Description</label>
+            <input type="text" name="default_service" value={formData.default_service} onChange={handleChange} className={getInputClass('default_service')} placeholder="e.g. Web Development" />
+          </div>
+
+          {/* Invoice Tax Settings */}
+          <div className="pt-4 mt-6 border-t border-[var(--tg-theme-hint-color,#eee)]">
+            <h2 className="text-xl font-bold mb-4">Invoice Settings & Taxes</h2>
+            
+            <div className="space-y-4">
+              <div>
+                <label className={labelClass}>Standard Tax Rate (%) <span className="font-normal text-xs opacity-70">(Added to total)</span></label>
+                <input type="number" step="0.01" name="tax_rate" value={formData.tax_rate} onChange={handleChange} className={getInputClass('tax_rate')} placeholder="e.g. 5" />
+              </div>
+
+              <div>
+                <label className={labelClass}>Fixed Tax / Fee Amount <span className="font-normal text-xs opacity-70">(Added to total)</span></label>
+                <input type="number" step="0.01" name="fixed_tax_amount" value={formData.fixed_tax_amount} onChange={handleChange} className={getInputClass('fixed_tax_amount')} placeholder="e.g. 50" />
+              </div>
+
+              <div>
+                <label className={labelClass}>Income / Withholding Tax (%) <span className="font-normal text-xs opacity-70">(Deducted from total)</span></label>
+                <input type="number" step="0.01" name="income_tax_rate" value={formData.income_tax_rate} onChange={handleChange} className={getInputClass('income_tax_rate')} placeholder="e.g. 10" />
+              </div>
+            </div>
           </div>
 
           {status === 'error' && (
