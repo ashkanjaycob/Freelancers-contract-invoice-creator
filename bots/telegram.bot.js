@@ -403,7 +403,7 @@ bot.start(async (ctx) => {
         reply_markup: {
           keyboard: persistentKeyboard.reply_markup.keyboard,
           resize_keyboard: true,
-          persistent: true,
+          is_persistent: true,
         },
       },
     );

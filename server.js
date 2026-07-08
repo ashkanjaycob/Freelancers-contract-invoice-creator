@@ -44,7 +44,8 @@ const cors = require('cors');
 app.use(cors());
 
 // Launch the Telegram Bot
-bot.launch()
+bot.telegram.deleteWebhook({ drop_pending_updates: false })
+  .then(() => bot.launch())
   .then(() => console.log('🤖 Telegram bot is UP and ready for manual entry'))
   .catch((err) => console.error('❌ Telegram bot launch error:', err));
 
