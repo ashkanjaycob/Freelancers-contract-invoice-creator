@@ -21,7 +21,7 @@ function ContractForm() {
 
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
-  const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,6 +38,15 @@ function ContractForm() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Clear validation error when user types
+    if (formErrors[name]) {
+      setFormErrors(prev => {
+        const newErrors = { ...prev };
+        delete newErrors[name];
+        return newErrors;
+      });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,22 +58,25 @@ function ContractForm() {
     }
 
     // Validation
-    const errors: Record<string, boolean> = {};
+    const errors: Record<string, string> = {};
     const requiredFields = ['other_name', 'other_address', 'other_vat', 'other_email', 'other_phone', 'service_description', 'total_amount', 'currency', 'deposit_amount', 'country_name'];
     requiredFields.forEach(field => {
       if (!formData[field as keyof typeof formData] || String(formData[field as keyof typeof formData]).trim() === '') {
-        errors[field] = true;
+        errors[field] = 'This field is required';
       }
     });
 
     let currentError = '';
     
-    if (isNaN(Number(formData.total_amount)) || isNaN(Number(formData.deposit_amount))) {
-      errors['total_amount'] = true;
-      errors['deposit_amount'] = true;
-      currentError = 'Amount fields must be valid numbers.';
-    } else if (Number(formData.deposit_amount) > Number(formData.total_amount)) {
-      errors['deposit_amount'] = true;
+    if (!errors['total_amount'] && isNaN(Number(formData.total_amount))) {
+      errors['total_amount'] = 'Valid number required';
+    }
+    if (!errors['deposit_amount'] && isNaN(Number(formData.deposit_amount))) {
+      errors['deposit_amount'] = 'Valid number required';
+    }
+
+    if (!errors['total_amount'] && !errors['deposit_amount'] && Number(formData.deposit_amount) > Number(formData.total_amount)) {
+      errors['deposit_amount'] = 'Deposit cannot exceed total amount';
       currentError = 'Deposit amount cannot exceed total amount.';
     }
 
@@ -153,26 +165,31 @@ function ContractForm() {
             <div>
               <label className={labelClass}>Client Name / Company *</label>
               <input required type="text" name="other_name" value={formData.other_name} onChange={handleChange} className={getInputClass('other_name')} placeholder="Jane Smith or Globex Corp" />
+              {formErrors.other_name && <p className="text-red-500 text-xs mt-1">{formErrors.other_name}</p>}
             </div>
 
             <div>
               <label className={labelClass}>Client Address *</label>
               <input required type="text" name="other_address" value={formData.other_address} onChange={handleChange} className={getInputClass('other_address')} placeholder="456 Oak Ave, City, Country" />
+              {formErrors.other_address && <p className="text-red-500 text-xs mt-1">{formErrors.other_address}</p>}
             </div>
 
             <div>
               <label className={labelClass}>Client VAT / Tax ID (or N/A) *</label>
               <input required type="text" name="other_vat" value={formData.other_vat} onChange={handleChange} className={getInputClass('other_vat')} placeholder="N/A" />
+              {formErrors.other_vat && <p className="text-red-500 text-xs mt-1">{formErrors.other_vat}</p>}
             </div>
 
             <div>
               <label className={labelClass}>Client Email Address *</label>
               <input required type="email" name="other_email" value={formData.other_email} onChange={handleChange} className={getInputClass('other_email')} placeholder="client@example.com" />
+              {formErrors.other_email && <p className="text-red-500 text-xs mt-1">{formErrors.other_email}</p>}
             </div>
 
             <div>
               <label className={labelClass}>Client Phone Number *</label>
               <input required type="tel" name="other_phone" value={formData.other_phone} onChange={handleChange} className={getInputClass('other_phone')} placeholder="+44 7123 456789" />
+              {formErrors.other_phone && <p className="text-red-500 text-xs mt-1">{formErrors.other_phone}</p>}
             </div>
           </div>
 
@@ -183,12 +200,14 @@ function ContractForm() {
             <div>
               <label className={labelClass}>Services Description *</label>
               <textarea required name="service_description" value={formData.service_description} onChange={handleChange} rows={3} className={getInputClass('service_description')} placeholder="Describe the specific services for this contract..." />
+              {formErrors.service_description && <p className="text-red-500 text-xs mt-1">{formErrors.service_description}</p>}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>Total Amount *</label>
                 <input required type="number" step="0.01" min="0" name="total_amount" value={formData.total_amount} onChange={handleChange} className={getInputClass('total_amount')} placeholder="1500" />
+                {formErrors.total_amount && <p className="text-red-500 text-xs mt-1">{formErrors.total_amount}</p>}
               </div>
               <div>
                 <label className={labelClass}>Currency *</label>
@@ -197,12 +216,14 @@ function ContractForm() {
                   <option value="EUR">EUR (€)</option>
                   <option value="GBP">GBP (£)</option>
                 </select>
+                {formErrors.currency && <p className="text-red-500 text-xs mt-1">{formErrors.currency}</p>}
               </div>
             </div>
 
             <div>
               <label className={labelClass}>Deposit Amount Paid Upfront *</label>
               <input required type="number" step="0.01" min="0" name="deposit_amount" value={formData.deposit_amount} onChange={handleChange} className={getInputClass('deposit_amount')} placeholder="500" />
+              {formErrors.deposit_amount && <p className="text-red-500 text-xs mt-1">{formErrors.deposit_amount}</p>}
             </div>
 
             {formData.total_amount && (
@@ -217,6 +238,7 @@ function ContractForm() {
             <div>
               <label className={labelClass}>Governing Law (Country) *</label>
               <input required type="text" name="country_name" value={formData.country_name} onChange={handleChange} className={getInputClass('country_name')} placeholder="United States" />
+              {formErrors.country_name && <p className="text-red-500 text-xs mt-1">{formErrors.country_name}</p>}
             </div>
           </div>
 
