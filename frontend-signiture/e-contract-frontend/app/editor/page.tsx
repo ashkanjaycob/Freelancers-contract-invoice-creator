@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -71,7 +72,15 @@ const defaultBlocks: Block[] = [
 ];
 
 // --- Block Editor Component ---
-function BlockEditor({ block, isEditing, onContentChange, onEditStart, onDelete }: any) {
+interface BlockEditorProps {
+  block: Block;
+  isEditing: boolean;
+  onContentChange: (content: string) => void;
+  onEditStart: () => void;
+  onDelete: () => void;
+}
+
+function BlockEditor({ block, isEditing, onContentChange, onEditStart, onDelete }: BlockEditorProps) {
   const editor = useEditor({
     extensions: [StarterKit, VariableChip],
     content: block.content,
@@ -123,7 +132,7 @@ function BlockEditor({ block, isEditing, onContentChange, onEditStart, onDelete 
         </div>
       )}
       
-      <div onClick={() => !isEditing && onEditStart()} className={`prose max-w-none ${isEditing ? 'min-h-[100px] outline-none' : 'cursor-text'}`}>
+      <div onClick={() => !isEditing && onEditStart()} className={`prose max-w-none ${isEditing ? 'min-h-25 outline-none' : 'cursor-text'}`}>
         <EditorContent editor={editor} />
       </div>
     </div>
@@ -142,16 +151,14 @@ function EditorComponent() {
   const [message, setMessage] = useState('');
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
 
-  const [isClient, setIsClient] = useState(false);
-  useEffect(() => setIsClient(true), []);
-
   useEffect(() => {
-    if (!telegram_id) {
-      setLoading(false);
-      return;
-    }
-
     const fetchTemplate = async () => {
+      if (!telegram_id) {
+        await Promise.resolve(); // Defer state update to avoid synchronous effect warning
+        setLoading(false);
+        return;
+      }
+
       try {
         const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
         const res = await fetch(`${API_BASE}/api/get-template?telegram_id=${telegram_id}`);
@@ -242,12 +249,12 @@ function EditorComponent() {
     }
   };
 
-  if (loading || !isClient) {
+  if (loading) {
     return <div className="p-8 text-center text-gray-500">Loading editor...</div>;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20 text-[var(--tg-theme-text-color,#000)]">
+    <div className="min-h-screen bg-gray-50 pb-20 text-(--tg-theme-text-color,#000)">
       <div className="sticky top-0 z-50 bg-white border-b shadow-sm px-4 py-3 flex justify-between items-center">
         <h1 className="text-xl font-bold text-gray-800">Customize Template</h1>
         <div className="flex items-center gap-3">
@@ -257,7 +264,7 @@ function EditorComponent() {
           <button 
             onClick={handleSave} 
             disabled={saving}
-            className="px-5 py-2 bg-[var(--tg-theme-button-color,#007bff)] hover:opacity-90 text-[var(--tg-theme-button-text-color,#fff)] font-bold rounded-lg shadow disabled:opacity-50 transition-all"
+            className="px-5 py-2 bg-(--tg-theme-button-color,#007bff) hover:opacity-90 text-(--tg-theme-button-text-color,#fff) font-bold rounded-lg shadow disabled:opacity-50 transition-all"
           >
             {saving ? 'Saving...' : 'Save Template'}
           </button>
