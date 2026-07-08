@@ -190,7 +190,7 @@ app.post('/api/save-profile-signature', async (req, res) => {
       // 1. Send success message & google sheet tip
       await bot.telegram.sendMessage(
         telegram_id,
-        `✍️ <b>Permanent Signature Saved!</b>\n\n` +
+        `✍️ <b>Signature Saved!</b>\n\n` +
         `Your digital signature has been successfully registered. All future contracts you create will automatically include this signature.\n\n` +
         `📊 <b>Google Sheet Sync (Optional):</b>\n` +
         `You can connect a Google Sheet to automatically sync and log all contract details locally. This is <b>entirely optional</b> and not required.\n` +
@@ -275,7 +275,7 @@ app.post('/api/save-profile-webapp', async (req, res) => {
       await bot.telegram.sendMessage(
         telegram_id,
         `✅ Profile saved successfully!\n\n` +
-        `To make your contracts legally binding, please draw your permanent digital signature once:\n\n` +
+        `To make your contracts legally binding, please draw your digital signature once:\n\n` +
         `🔗 <a href="${sigLink}"><b>Draw Your Signature</b></a>\n\n` +
         `Once you've signed, you never have to do this again! Type /new_contract to begin.`,
         { parse_mode: 'HTML' }
