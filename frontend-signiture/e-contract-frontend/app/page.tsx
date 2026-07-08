@@ -261,7 +261,7 @@ function SignatureForm() {
           
           {/* Contract Header */}
           <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-            {profileId ? 'Your Permanent Profile Signature' : 'Contract E-Signature'}
+            {profileId ? 'Your Profile Signature' : 'Contract E-Signature'}
           </h1>
 
           {/* EMAIL VERIFICATION STEP - Only for contract signing, not profile */}
@@ -316,8 +316,8 @@ function SignatureForm() {
               {/* Contract Text Display */}
               <div className="bg-gray-50 border border-gray-200 rounded p-4 mb-6 text-sm text-gray-700 leading-relaxed text-justify">
                 <p>{profileId 
-                  ? 'Please draw your signature below. This signature will be permanently saved to your profile and automatically applied to all future contracts you create. You can update it at any time.' 
-                  : 'I hereby confirm that I have fully read the terms and conditions outlined in the contract file, and I verify the accuracy of the information and my financial obligations...'}</p>
+                  ? 'Please draw your signature below. This signature will be saved to your profile and automatically applied to all future contracts you create. You can edit it at any time.' 
+                  : 'Please review the contract details carefully and draw your signature below to finalize and sign this document.'}</p>
               </div>
 
               {/* Signature Canvas */}

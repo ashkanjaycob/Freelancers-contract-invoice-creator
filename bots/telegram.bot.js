@@ -111,8 +111,27 @@ bot.telegram.setMyCommands([
   { command: 'cancel', description: 'Cancel current operation' }
 ]).catch(console.error);
 
-bot.command('custom_template', (ctx) => {
+const checkProfileAndSignature = async (ctx) => {
+  const { data: user, error } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
+  if (error || !user) {
+    await ctx.reply('⚠️ You must set up your profile first. Type /settings.');
+    return false;
+  }
+  if (!user.signature) {
+    const frontendUrl = getFrontendUrl();
+    const sigLink = `${frontendUrl}/?profile_id=${ctx.chat.id}`;
+    await ctx.reply('⚠️ You must set up your signature first to use the bot features.', {
+      reply_markup: { inline_keyboard: [[{ text: '✍️ Draw Signature', web_app: { url: sigLink } }]] }
+    });
+    return false;
+  }
+  return true;
+};
+
+bot.command('custom_template', async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
+  if (!(await checkProfileAndSignature(ctx))) return;
+
   const frontendUrl = getFrontendUrl();
   const webAppUrl = `${frontendUrl}/editor?telegram_id=${ctx.chat.id}`;
   if (webAppUrl.startsWith('https://')) {
@@ -144,6 +163,7 @@ bot.command('help', (ctx) => {
 
 bot.hears('📄 My Contracts', async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
+  if (!(await checkProfileAndSignature(ctx))) return;
   const loadingMsg = await ctx.reply('⏳ Fetching your contracts...');
   const { data: contracts, error } = await supabase
     .from('contracts')
@@ -213,11 +233,14 @@ const handleSettings = async (ctx) => {
 
 Would you like to edit this?`;
 
+  const sigLink = `${frontendUrl}/?profile_id=${ctx.chat.id}`;
+
   ctx.reply(profileText, {
     parse_mode: 'HTML',
     reply_markup: {
       inline_keyboard: [
         [{ text: '✏️ Edit Profile', web_app: { url: webAppUrl } }],
+        [{ text: '✍️ Edit Signature', web_app: { url: sigLink } }],
         [{ text: '📊 Connect Google Sheet', callback_data: 'connect_sheet' }]
       ]
     }
@@ -234,11 +257,7 @@ bot.hears('⚙️ Settings', handleSettings);
 
 const handleNewContract = async (ctx) => {
   if (ctx.scene) ctx.scene.leave();
-  
-  const { data: user, error } = await supabase.from('users').select('*').eq('telegram_id', ctx.chat.id).single();
-  if (error || !user) {
-    return ctx.reply('⚠️ You must set up your profile first. Type /settings.');
-  }
+  if (!(await checkProfileAndSignature(ctx))) return;
 
   const frontendUrl = getFrontendUrl();
   const webAppUrl = `${frontendUrl}/contract?id=${ctx.chat.id}`;
@@ -351,7 +370,8 @@ bot.action(/^generate_invoice_(.+)$/, async (ctx) => {
 });
 
 // Dashboard Command
-const dashboardHandler = (ctx) => {
+const dashboardHandler = async (ctx) => {
+  if (!(await checkProfileAndSignature(ctx))) return;
   const telegramId = ctx.from.id;
   
   // Generate a short-lived (5 minute) magic token
