@@ -7,8 +7,7 @@ const jwt = require('jsonwebtoken');
 
 const persistentKeyboard = Markup.keyboard([
   ['📝 New Contract', '📄 My Contracts'],
-  ['⚙️ Settings', '🌐 Web Dashboard'],
-  ['❌ Cancel Action']
+  ['⚙️ Settings', '🌐 Web Dashboard']
 ]).resize();
 
 // Initialize Supabase Client
@@ -55,7 +54,10 @@ const connectSheetScene = new Scenes.WizardScene(
   },
   async (ctx) => {
     if (!ctx.message || !ctx.message.text) return;
-    if (ctx.message.text === '❌ Cancel Action') return ctx.scene.leave();
+    if (ctx.message.text === '❌ Cancel Action') {
+      ctx.scene.leave();
+      return ctx.reply('❌ Operation cancelled. You are back at the main menu.', persistentKeyboard);
+    }
 
     const url = ctx.message.text;
     if (!url.startsWith('https://script.google.com/')) {
