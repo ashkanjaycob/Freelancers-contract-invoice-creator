@@ -168,11 +168,11 @@ bot.command("custom_template", async (ctx) => {
   const frontendUrl = getFrontendUrl();
   const webAppUrl = `${frontendUrl}/editor?telegram_id=${ctx.chat.id}`;
   if (webAppUrl.startsWith("https://")) {
-    ctx.reply("🎨 <b>WYSIWYG Contract Editor</b>", {
+    ctx.reply("🎨 <b>Custom Template Editor</b>", {
       parse_mode: "HTML",
       reply_markup: {
         inline_keyboard: [
-          [{ text: "✏️ Open Visual Editor", web_app: { url: webAppUrl } }],
+          [{ text: "🖌️ Customize Template", web_app: { url: webAppUrl } }],
         ],
       },
     });
