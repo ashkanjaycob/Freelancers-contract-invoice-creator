@@ -73,7 +73,10 @@ const VariableChip = Node.create({
 
   addAttributes() {
     return {
-      label: { default: "Variable" },
+      label: { 
+        default: "Variable",
+        parseHTML: (element) => element.getAttribute("data-variable") || "Variable",
+      },
       color: { default: "#007bff" },
     };
   },
@@ -267,7 +270,11 @@ function BlockEditor({
 
       <div
         onClick={() => !isEditing && onEditStart()}
-        className={`prose max-w-none ${isEditing ? "min-h-25 outline-none" : "cursor-text"}`}
+        className={`prose max-w-none transition-all duration-200 ${
+          isEditing 
+            ? "min-h-[100px] outline-none border-2 border-[var(--tg-theme-button-color,#3b82f6)] bg-[var(--tg-theme-bg-color,#f9f9f9)] rounded-lg p-3 shadow-inner" 
+            : "cursor-text border-2 border-transparent p-3"
+        }`}
       >
         <EditorContent editor={editor} />
       </div>
