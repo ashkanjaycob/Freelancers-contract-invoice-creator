@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   FileText,
@@ -31,10 +33,10 @@ interface NavItem {
 }
 
 const mainNavItems: NavItem[] = [
-  { title: "Dashboard", href: "#", icon: LayoutDashboard },
+  { title: "Dashboard", href: "/", icon: LayoutDashboard },
   {
     title: "Contracts",
-    href: "#contracts",
+    href: "/contracts",
     icon: FileText,
     badge: "14",
     badgeVariant: "warning",
@@ -56,36 +58,40 @@ const secondaryNavItems: NavItem[] = [
 ];
 
 interface SidebarContentProps {
-  activeItem: string;
-  setActiveItem: (item: string) => void;
   onCloseMobile?: () => void;
 }
 
-function SidebarContent({
-  activeItem,
-  setActiveItem,
-  onCloseMobile,
-}: SidebarContentProps) {
+function SidebarContent({ onCloseMobile }: SidebarContentProps) {
+  const pathname = usePathname();
+
+  const checkIsActive = (href: string) => {
+    if (href === "/") {
+      return pathname === "/" || pathname === "";
+    }
+    if (href.startsWith("/")) {
+      return pathname?.startsWith(href);
+    }
+    return false;
+  };
+
   return (
-    <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground border-r border-sidebar-border select-none">
+    <div className="h-full flex flex-col justify-between select-none">
       {/* Brand Header */}
-      <div className="p-4 sm:p-5 flex items-center justify-between border-b border-sidebar-border/60">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-foreground text-background flex items-center justify-center shadow-xs">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-sidebar-border/60">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="h-9 w-9 rounded-2xl bg-foreground text-background flex items-center justify-center font-bold text-base shadow-xs">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div>
-            <div className="font-bold text-base tracking-tight leading-none text-foreground">
+          <div className="flex flex-col">
+            <span className="font-bold text-base tracking-tight leading-tight">
               Fast E-Contract
-            </div>
-            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5 font-medium">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Workspace Active
-            </div>
+            </span>
+            <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+              Workspace
+            </span>
           </div>
-        </div>
+        </Link>
 
-        {/* Mobile close button inside sidebar */}
         {onCloseMobile && (
           <Button
             variant="ghost"
@@ -105,20 +111,19 @@ function SidebarContent({
           <nav className="space-y-1">
             {mainNavItems.map((item) => {
               const Icon = item.icon;
-              const isActive = activeItem === item.title;
+              const isActive = checkIsActive(item.href);
               return (
-                <a
+                <Link
                   key={item.title}
                   href={item.href}
                   onClick={() => {
-                    setActiveItem(item.title);
                     if (onCloseMobile) onCloseMobile();
                   }}
                   className={cn(
                     "flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80",
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -127,7 +132,7 @@ function SidebarContent({
                         "w-4 h-4 transition-transform duration-200 group-hover:scale-105",
                         isActive
                           ? "text-primary-foreground"
-                          : "text-muted-foreground group-hover:text-foreground",
+                          : "text-muted-foreground group-hover:text-foreground"
                       )}
                     />
                     <span>{item.title}</span>
@@ -140,16 +145,16 @@ function SidebarContent({
                         isActive
                           ? "bg-primary-foreground/20 text-primary-foreground"
                           : item.badgeVariant === "warning"
-                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
-                            : item.badgeVariant === "success"
-                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
-                              : "bg-muted text-muted-foreground",
+                          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
+                          : item.badgeVariant === "success"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                          : "bg-muted text-muted-foreground"
                       )}
                     >
                       {item.badge}
                     </span>
                   )}
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -159,20 +164,19 @@ function SidebarContent({
           <nav className="space-y-1">
             {secondaryNavItems.map((item) => {
               const Icon = item.icon;
-              const isActive = activeItem === item.title;
+              const isActive = checkIsActive(item.href);
               return (
-                <a
+                <Link
                   key={item.title}
                   href={item.href}
                   onClick={() => {
-                    setActiveItem(item.title);
                     if (onCloseMobile) onCloseMobile();
                   }}
                   className={cn(
                     "flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80",
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -180,7 +184,7 @@ function SidebarContent({
                     <span>{item.title}</span>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground" />
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -231,7 +235,6 @@ interface SidebarProps {
 
 export function AppLayout({ children }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [activeItem, setActiveItem] = React.useState("Dashboard");
 
   // Prevent background scroll when mobile sidebar drawer is open
   React.useEffect(() => {
@@ -248,26 +251,22 @@ export function AppLayout({ children }: SidebarProps) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground transition-colors duration-200">
       {/* Desktop Sidebar (hidden on small screens) */}
-      <aside className="hidden lg:block w-64 xl:w-72 flex-shrink-0 fixed inset-y-0 left-0 z-30">
-        <SidebarContent activeItem={activeItem} setActiveItem={setActiveItem} />
+      <aside className="hidden lg:flex flex-col w-64 xl:w-72 border-r border-sidebar-border bg-sidebar/80 backdrop-blur-md fixed inset-y-0 left-0 z-30 shadow-xs">
+        <SidebarContent />
       </aside>
 
-      {/* Mobile Backdrop & Drawer */}
+      {/* Mobile Sidebar Overlay + Slide-over Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          {/* Dark Backdrop Overlay */}
+        <div className="fixed inset-0 z-50 lg:hidden">
+          {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300 animate-in fade-in"
+            className="fixed inset-0 bg-background/80 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
             onClick={() => setMobileOpen(false)}
           />
 
-          {/* Slide-out Drawer Panel */}
-          <div className="relative w-80 max-w-[85vw] bg-sidebar h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-300">
-            <SidebarContent
-              activeItem={activeItem}
-              setActiveItem={setActiveItem}
-              onCloseMobile={() => setMobileOpen(false)}
-            />
+          {/* Drawer Container */}
+          <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-sidebar border-r border-sidebar-border shadow-2xl animate-in slide-in-from-left duration-200 flex flex-col">
+            <SidebarContent onCloseMobile={() => setMobileOpen(false)} />
           </div>
         </div>
       )}
@@ -308,7 +307,7 @@ export function AppLayout({ children }: SidebarProps) {
                 className="relative text-muted-foreground hover:text-foreground"
               >
                 <Bell className="w-4.5 h-4.5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-foreground"></span>
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-foreground" />
               </Button>
 
               <div className="hidden lg:block">

@@ -1,8 +1,11 @@
 export type ContractStatus =
   | "Signed"
+  | "Awaiting Signature"
+  | "Sent"
+  | "Draft"
+  | "Canceled"
   | "Pending"
   | "Under Review"
-  | "Draft"
   | "Expired";
 
 export interface Contract {
@@ -12,6 +15,7 @@ export interface Contract {
   amount: string;
   status: ContractStatus;
   date: string;
+  updatedAt?: string;
 }
 
 export interface StatItem {

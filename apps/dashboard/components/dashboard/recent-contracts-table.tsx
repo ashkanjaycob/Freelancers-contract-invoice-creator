@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FileText, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "./status-badge";
@@ -10,18 +11,20 @@ interface RecentContractsTableProps {
   contracts?: Contract[];
   isLoading?: boolean;
   isEmpty?: boolean;
+  limit?: number;
 }
 
 export function RecentContractsTable({
   contracts = MOCK_CONTRACTS,
   isLoading = false,
   isEmpty = false,
+  limit = 5,
 }: RecentContractsTableProps) {
   if (isLoading) {
     return <TableSkeleton />;
   }
 
-  const activeContracts = isEmpty ? [] : contracts;
+  const activeContracts = isEmpty ? [] : contracts.slice(0, limit);
 
   if (activeContracts.length === 0) {
     return <EmptyState />;
@@ -33,12 +36,14 @@ export function RecentContractsTable({
         <div>
           <h2 className="font-semibold text-lg">Recent Contracts</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Showing {activeContracts.length} latest e-contracts across your workspace.
+            Showing latest {activeContracts.length} e-contracts across your workspace.
           </p>
         </div>
-        <Button variant="ghost" size="sm" className="text-xs gap-1">
-          View All <ArrowUpRight className="w-3.5 h-3.5" />
-        </Button>
+        <Link href="/contracts">
+          <Button variant="ghost" size="sm" className="text-xs gap-1">
+            View All <ArrowUpRight className="w-3.5 h-3.5" />
+          </Button>
+        </Link>
       </div>
 
       <div className="overflow-x-auto max-h-[520px] overflow-y-auto">

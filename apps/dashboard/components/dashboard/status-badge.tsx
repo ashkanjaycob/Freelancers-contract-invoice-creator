@@ -12,16 +12,18 @@ export function StatusBadge({ status }: StatusBadgeProps) {
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Signed
         </span>
       );
+    case "Awaiting Signature":
     case "Pending":
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Pending
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> {status}
         </span>
       );
+    case "Sent":
     case "Under Review":
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" /> Under Review
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" /> {status}
         </span>
       );
     case "Draft":
@@ -30,10 +32,17 @@ export function StatusBadge({ status }: StatusBadgeProps) {
           <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground" /> Draft
         </span>
       );
-    default:
+    case "Canceled":
+    case "Expired":
       return (
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
           <span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> {status}
+        </span>
+      );
+    default:
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
+          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground" /> {status}
         </span>
       );
   }
