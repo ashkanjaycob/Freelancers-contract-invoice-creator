@@ -1,22 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { 
-  LayoutDashboard, 
-  FileText, 
-  FileCheck, 
-  Users, 
-  BarChart3, 
-  Settings, 
-  HelpCircle, 
-  Plus, 
-  ShieldCheck, 
-  X, 
-  Menu, 
-  ChevronRight, 
+import {
+  LayoutDashboard,
+  FileText,
+  FileCheck,
+  Users,
+  BarChart3,
+  Settings,
+  HelpCircle,
+  Plus,
+  ShieldCheck,
+  X,
+  Menu,
+  ChevronRight,
   Sparkles,
   Search,
-  Bell
+  Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -32,8 +32,20 @@ interface NavItem {
 
 const mainNavItems: NavItem[] = [
   { title: "Dashboard", href: "#", icon: LayoutDashboard },
-  { title: "Contracts", href: "#contracts", icon: FileText, badge: "14", badgeVariant: "warning" },
-  { title: "Templates", href: "#templates", icon: FileCheck, badge: "New", badgeVariant: "success" },
+  {
+    title: "Contracts",
+    href: "#contracts",
+    icon: FileText,
+    badge: "14",
+    badgeVariant: "warning",
+  },
+  {
+    title: "Templates",
+    href: "#templates",
+    icon: FileCheck,
+    badge: "New",
+    badgeVariant: "success",
+  },
   { title: "Clients & Signers", href: "#clients", icon: Users },
   { title: "Analytics", href: "#analytics", icon: BarChart3 },
 ];
@@ -49,7 +61,11 @@ interface SidebarContentProps {
   onCloseMobile?: () => void;
 }
 
-function SidebarContent({ activeItem, setActiveItem, onCloseMobile }: SidebarContentProps) {
+function SidebarContent({
+  activeItem,
+  setActiveItem,
+  onCloseMobile,
+}: SidebarContentProps) {
   return (
     <div className="flex flex-col h-full bg-sidebar text-sidebar-foreground border-r border-sidebar-border select-none">
       {/* Brand Header */}
@@ -86,9 +102,6 @@ function SidebarContent({ activeItem, setActiveItem, onCloseMobile }: SidebarCon
       {/* Navigation Links */}
       <div className="flex-1 overflow-y-auto px-3 py-3 space-y-6">
         <div>
-          <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-            Main Menu
-          </div>
           <nav className="space-y-1">
             {mainNavItems.map((item) => {
               const Icon = item.icon;
@@ -105,11 +118,18 @@ function SidebarContent({ activeItem, setActiveItem, onCloseMobile }: SidebarCon
                     "flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group relative",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80",
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon className={cn("w-4 h-4 transition-transform duration-200 group-hover:scale-105", isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground")} />
+                    <Icon
+                      className={cn(
+                        "w-4 h-4 transition-transform duration-200 group-hover:scale-105",
+                        isActive
+                          ? "text-primary-foreground"
+                          : "text-muted-foreground group-hover:text-foreground",
+                      )}
+                    />
                     <span>{item.title}</span>
                   </div>
 
@@ -120,10 +140,10 @@ function SidebarContent({ activeItem, setActiveItem, onCloseMobile }: SidebarCon
                         isActive
                           ? "bg-primary-foreground/20 text-primary-foreground"
                           : item.badgeVariant === "warning"
-                          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
-                          : item.badgeVariant === "success"
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
-                          : "bg-muted text-muted-foreground"
+                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
+                            : item.badgeVariant === "success"
+                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                              : "bg-muted text-muted-foreground",
                       )}
                     >
                       {item.badge}
@@ -136,9 +156,6 @@ function SidebarContent({ activeItem, setActiveItem, onCloseMobile }: SidebarCon
         </div>
 
         <div>
-          <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-            Preferences & Support
-          </div>
           <nav className="space-y-1">
             {secondaryNavItems.map((item) => {
               const Icon = item.icon;
@@ -155,7 +172,7 @@ function SidebarContent({ activeItem, setActiveItem, onCloseMobile }: SidebarCon
                     "flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/80",
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -168,28 +185,35 @@ function SidebarContent({ activeItem, setActiveItem, onCloseMobile }: SidebarCon
             })}
           </nav>
         </div>
-
-        {/* Free Access Period Alert Card */}
-        <div className="p-4 rounded-2xl bg-secondary/80 border border-border/80 relative overflow-hidden space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            <Sparkles className="w-3.5 h-3.5 text-foreground/80" /> Free Access Period
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            This app is currently free until the next official information release from the company.
-          </p>
-        </div>
       </div>
 
-      {/* User Profile Footer */}
-      <div className="p-3.5 border-t border-sidebar-border/60 bg-sidebar/50">
-        <div className="flex items-center justify-between">
+      {/* Bottom Pinned Section */}
+      <div className="p-3.5 space-y-3 border-t border-sidebar-border/60 bg-sidebar/50 mt-auto">
+        {/* Free Access Period Alert Card */}
+        <div className="p-3.5 rounded-2xl bg-secondary/80 border border-border/80 relative overflow-hidden space-y-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <Sparkles className="w-3.5 h-3.5 text-foreground/80" /> Free Access
+            Period
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            This app is currently free until the next official information
+            release from the company.
+          </p>
+        </div>
+
+        {/* User Profile Footer */}
+        <div className="flex items-center justify-between pt-0.5">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0">
+            <div className="w-8.5 h-8.5 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0">
               A
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium text-foreground truncate">Ashi Jaycob</div>
-              <div className="text-xs text-muted-foreground truncate">ashi@fastcontract.io</div>
+              <div className="text-sm font-medium text-foreground truncate">
+                Ashi Jaycob
+              </div>
+              <div className="text-xs text-muted-foreground truncate">
+                ashi@fastcontract.io
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -239,10 +263,10 @@ export function AppLayout({ children }: SidebarProps) {
 
           {/* Slide-out Drawer Panel */}
           <div className="relative w-80 max-w-[85vw] bg-sidebar h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-300">
-            <SidebarContent 
-              activeItem={activeItem} 
-              setActiveItem={setActiveItem} 
-              onCloseMobile={() => setMobileOpen(false)} 
+            <SidebarContent
+              activeItem={activeItem}
+              setActiveItem={setActiveItem}
+              onCloseMobile={() => setMobileOpen(false)}
             />
           </div>
         </div>
@@ -252,40 +276,37 @@ export function AppLayout({ children }: SidebarProps) {
       <div className="flex-1 flex flex-col lg:pl-64 xl:pl-72 min-w-0">
         {/* Top Navbar Header */}
         <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            {/* Mobile Menu Button + Title */}
-            <div className="flex items-center gap-3">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
+            {/* Mobile Menu Button + Search Bar at Start */}
+            <div className="flex items-center gap-2.5 sm:gap-3 flex-1 max-w-md">
               <Button
                 variant="outline"
                 size="icon"
-                className="lg:hidden h-9 w-9 rounded-full border-border bg-background"
+                className="lg:hidden h-9 w-9 rounded-xl border-border bg-background shrink-0"
                 onClick={() => setMobileOpen(true)}
               >
                 <Menu className="w-5 h-5 text-foreground" />
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
 
-              <div className="flex items-center gap-2.5">
-                <div className="lg:hidden h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-xs">
-                  <ShieldCheck className="w-4.5 h-4.5" />
-                </div>
-                <span className="font-bold text-base sm:text-lg tracking-tight">Fast E-Contract</span>
+              {/* Quick Search Bar at Start */}
+              <div className="flex-1 relative">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search contracts, signers, IDs..."
+                  className="w-full pl-9 pr-4 py-1.5 text-sm rounded-xl bg-secondary/50 border border-border/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-muted-foreground/60"
+                />
               </div>
-            </div>
-
-            {/* Quick Search Bar */}
-            <div className="hidden md:flex flex-1 max-w-sm relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search contracts, signers, IDs..."
-                className="w-full pl-9 pr-4 py-1.5 text-sm rounded-full bg-secondary/50 border border-border/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-muted-foreground/60"
-              />
             </div>
 
             {/* Action Items */}
             <div className="flex items-center gap-2 sm:gap-3">
-              <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-foreground">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative text-muted-foreground hover:text-foreground"
+              >
                 <Bell className="w-4.5 h-4.5" />
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-foreground"></span>
               </Button>
@@ -294,7 +315,7 @@ export function AppLayout({ children }: SidebarProps) {
                 <ThemeToggle />
               </div>
 
-              <Button className="gap-2 rounded-full shadow-sm text-xs sm:text-sm px-3.5 sm:px-4">
+              <Button className="gap-2 rounded-xl shadow-xs text-xs sm:text-sm px-3.5 sm:px-4">
                 <Plus className="w-4 h-4" />
                 <span className="hidden sm:inline">New Contract</span>
                 <span className="sm:hidden">New</span>
@@ -304,9 +325,7 @@ export function AppLayout({ children }: SidebarProps) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1">
-          {children}
-        </main>
+        <main className="flex-1">{children}</main>
       </div>
     </div>
   );
