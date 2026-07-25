@@ -2,18 +2,20 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const FRONTEND_DIR = '/Users/Ashi/Desktop/fast-e-contract/frontend-signiture/e-contract-frontend';
-const BACKEND_DIR = '/Users/Ashi/Desktop/fast-e-contract';
+const ROOT_DIR = __dirname;
+const FRONTEND_DIR = path.join(ROOT_DIR, 'apps', 'e-contract-web');
+const BACKEND_DIR = path.join(ROOT_DIR, 'apps', 'backend');
 const ENV_PATH = path.join(BACKEND_DIR, '.env');
+const CLOUDFLARED_BIN = path.join(ROOT_DIR, 'cloudflared');
 
 console.log('Starting frontend on port 3001...');
-const frontend = spawn('npm', ['run', 'dev', '--', '-p', '3001'], { cwd: FRONTEND_DIR });
+const frontend = spawn('npm', ['run', 'dev'], { cwd: FRONTEND_DIR });
 
 frontend.stdout.on('data', (data) => console.log(`[Frontend] ${data}`));
 frontend.stderr.on('data', (data) => console.error(`[Frontend Error] ${data}`));
 
 console.log('Starting Cloudflare Tunnel on port 3001...');
-const tunnel = spawn('./cloudflared', ['tunnel', '--url', 'http://localhost:3001'], { cwd: BACKEND_DIR });
+const tunnel = spawn(CLOUDFLARED_BIN, ['tunnel', '--url', 'http://localhost:3001'], { cwd: ROOT_DIR });
 
 tunnel.stdout.on('data', (data) => console.log(`[Tunnel] ${data}`));
 
@@ -26,15 +28,18 @@ tunnel.stderr.on('data', (data) => {
     const tunnelUrl = match[0];
     console.log(`Found Tunnel URL: ${tunnelUrl}`);
     
-    // Update .env
-    let envContent = fs.readFileSync(ENV_PATH, 'utf-8');
+    // Update .env in backend directory
+    let envContent = '';
+    if (fs.existsSync(ENV_PATH)) {
+      envContent = fs.readFileSync(ENV_PATH, 'utf-8');
+    }
     if (envContent.includes('FRONTEND_URL=')) {
       envContent = envContent.replace(/FRONTEND_URL=.*/, `FRONTEND_URL=${tunnelUrl}`);
     } else {
       envContent += `\nFRONTEND_URL=${tunnelUrl}\n`;
     }
     fs.writeFileSync(ENV_PATH, envContent);
-    console.log('Updated .env with FRONTEND_URL');
+    console.log('Updated apps/backend/.env with FRONTEND_URL');
     
     // Start backend
     console.log('Starting backend...');

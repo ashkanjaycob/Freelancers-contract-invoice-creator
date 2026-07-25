@@ -24,6 +24,15 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+.agents
+.kiro
+
+# Build and Cache directories
+.turbo/
+.next/
+out/
+build/
+dist/
 
 # OS metadata
 .DS_Store

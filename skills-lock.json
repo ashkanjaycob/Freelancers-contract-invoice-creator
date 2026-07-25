@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "supacortex": {
+      "source": "monorepo-labs/skills",
+      "sourceType": "github",
+      "skillPath": "supacortex/SKILL.md",
+      "computedHash": "a3cbf3aa39c698c27990e702dd4e9b243692b121858635e4c84178d388ff01d9"
+    }
+  }
+}
