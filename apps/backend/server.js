@@ -1,4 +1,6 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '.env') });
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 // --- LIVE LOGGING INTERCEPTOR ---
 global.liveLogs = [];
 const originalLog = console.log;
@@ -43,14 +45,27 @@ app.use(express.json());
 const cors = require('cors');
 app.use(cors());
 
+// Swagger API Documentation
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocument = require('./swagger_output.json');
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
 // Launch the Telegram Bot
 bot.telegram.deleteWebhook({ drop_pending_updates: false })
   .then(() => bot.launch())
   .then(() => console.log('🤖 Telegram bot is UP and ready for manual entry'))
   .catch((err) => console.error('❌ Telegram bot launch error:', err));
 
-process.once('SIGINT', () => bot.stop('SIGINT'));
-process.once('SIGTERM', () => bot.stop('SIGTERM'));
+const safeStopBot = (signal) => {
+  try {
+    bot.stop(signal);
+  } catch (err) {
+    // Ignore error if bot wasn't running
+  }
+};
+
+process.once('SIGINT', () => safeStopBot('SIGINT'));
+process.once('SIGTERM', () => safeStopBot('SIGTERM'));
 
 app.get('/', (req, res) => {
   res.send('e-Contract API is running with Supabase!');

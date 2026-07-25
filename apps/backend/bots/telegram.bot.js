@@ -1,3 +1,6 @@
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
 const { Telegraf, Scenes, session, Markup } = require("telegraf");
 const { createClient } = require("@supabase/supabase-js");
 const { generateContractPDF } = require("../services/pdf.services");
