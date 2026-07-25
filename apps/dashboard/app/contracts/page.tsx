@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Search,
   Plus,
@@ -231,9 +232,14 @@ export default function ContractsPage() {
                         key={contract.id}
                         className="hover:bg-muted/30 transition-colors"
                       >
-                        <td className="px-6 py-4 font-medium flex items-center gap-2.5">
-                          <FileText className="w-4 h-4 text-foreground/70 shrink-0" />
-                          <span>{contract.name}</span>
+                        <td className="px-6 py-4 font-medium">
+                          <Link
+                            href={`/contracts/${contract.id}`}
+                            className="flex items-center gap-2.5 hover:text-primary transition-colors group/link"
+                          >
+                            <FileText className="w-4 h-4 text-foreground/70 shrink-0 group-hover/link:text-primary" />
+                            <span className="group-hover/link:underline">{contract.name}</span>
+                          </Link>
                         </td>
                         <td className="px-6 py-4 text-muted-foreground">
                           {contract.parties}
@@ -248,13 +254,15 @@ export default function ContractsPage() {
                           {contract.date}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="rounded-lg"
-                          >
-                            View
-                          </Button>
+                          <Link href={`/contracts/${contract.id}`}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="rounded-lg"
+                            >
+                              View
+                            </Button>
+                          </Link>
                         </td>
                       </tr>
                     ))}
@@ -271,10 +279,13 @@ export default function ContractsPage() {
                   className="p-4 rounded-2xl border border-border bg-card space-y-3 shadow-2xs"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 font-semibold text-sm">
+                    <Link
+                      href={`/contracts/${contract.id}`}
+                      className="flex items-center gap-2 font-semibold text-sm hover:text-primary transition-colors"
+                    >
                       <FileText className="w-4 h-4 text-foreground/70 shrink-0" />
-                      <span className="line-clamp-1">{contract.name}</span>
-                    </div>
+                      <span className="line-clamp-1 underline">{contract.name}</span>
+                    </Link>
                     <StatusBadge status={contract.status} />
                   </div>
 
@@ -294,9 +305,11 @@ export default function ContractsPage() {
                     <span className="text-[11px] text-muted-foreground">
                       Created {contract.date}
                     </span>
-                    <Button variant="outline" size="sm" className="rounded-lg h-7 text-xs">
-                      View Contract
-                    </Button>
+                    <Link href={`/contracts/${contract.id}`}>
+                      <Button variant="outline" size="sm" className="rounded-lg h-7 text-xs font-semibold">
+                        View Contract
+                      </Button>
+                    </Link>
                   </div>
                 </div>
               ))}

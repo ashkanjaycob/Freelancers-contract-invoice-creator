@@ -64,9 +64,14 @@ export function RecentContractsTable({
                 key={contract.id}
                 className="hover:bg-muted/30 transition-colors"
               >
-                <td className="px-6 py-3.5 font-medium flex items-center gap-2.5 whitespace-nowrap">
-                  <FileText className="w-4 h-4 text-foreground/70 shrink-0" />
-                  <span>{contract.name}</span>
+                <td className="px-6 py-3.5 font-medium whitespace-nowrap">
+                  <Link
+                    href={`/contracts/${contract.id}`}
+                    className="flex items-center gap-2.5 hover:text-primary transition-colors group/link"
+                  >
+                    <FileText className="w-4 h-4 text-foreground/70 shrink-0 group-hover/link:text-primary" />
+                    <span className="group-hover/link:underline">{contract.name}</span>
+                  </Link>
                 </td>
                 <td className="px-6 py-3.5 text-muted-foreground whitespace-nowrap">
                   {contract.parties}
@@ -81,9 +86,11 @@ export function RecentContractsTable({
                   {contract.date}
                 </td>
                 <td className="px-6 py-3.5 text-right whitespace-nowrap">
-                  <Button variant="ghost" size="sm" className="rounded-lg">
-                    View
-                  </Button>
+                  <Link href={`/contracts/${contract.id}`}>
+                    <Button variant="ghost" size="sm" className="rounded-lg">
+                      View
+                    </Button>
+                  </Link>
                 </td>
               </tr>
             ))}

@@ -8,3 +8,4 @@ export * from "./recent-contracts-table";
 export * from "./empty-state";
 export * from "./skeletons";
 export * from "./dev-controls";
+export * from "./contract-details";
