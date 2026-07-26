@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { NotificationsPopover } from "@/components/dashboard";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -54,6 +55,13 @@ const mainNavItems: NavItem[] = [
 ];
 
 const secondaryNavItems: NavItem[] = [
+  {
+    title: "Notifications",
+    href: "/notifications",
+    icon: Bell,
+    badge: "3",
+    badgeVariant: "warning",
+  },
   { title: "User Profile", href: "/profile", icon: User },
   { title: "Settings", href: "#settings", icon: Settings },
   { title: "Help & Support", href: "#support", icon: HelpCircle },
@@ -240,6 +248,7 @@ interface SidebarProps {
 
 export function AppLayout({ children }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [popoverOpen, setPopoverOpen] = React.useState(false);
 
   // Prevent background scroll when mobile sidebar drawer is open
   React.useEffect(() => {
@@ -254,9 +263,9 @@ export function AppLayout({ children }: SidebarProps) {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-background text-foreground transition-colors duration-200">
-      {/* Desktop Sidebar (hidden on small screens) */}
-      <aside className="hidden lg:flex flex-col w-64 xl:w-72 border-r border-sidebar-border bg-sidebar/80 backdrop-blur-md fixed inset-y-0 left-0 z-30 shadow-xs">
+    <div className="min-h-screen bg-background text-foreground flex antialiased">
+      {/* Desktop Sidebar (Fixed Left) */}
+      <aside className="hidden lg:flex flex-col w-64 xl:w-72 border-r border-sidebar-border bg-sidebar fixed inset-y-0 left-0 z-30">
         <SidebarContent />
       </aside>
 
@@ -306,14 +315,24 @@ export function AppLayout({ children }: SidebarProps) {
 
             {/* Action Items */}
             <div className="flex items-center gap-2 sm:gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative text-muted-foreground hover:text-foreground"
-              >
-                <Bell className="w-4.5 h-4.5" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-foreground" />
-              </Button>
+              <div className="relative">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setPopoverOpen(!popoverOpen)}
+                  className="relative text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <Bell className="w-4.5 h-4.5" />
+                  <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-extrabold w-4.5 h-4.5 rounded-full flex items-center justify-center border-2 border-background shadow-2xs">
+                    3
+                  </span>
+                </Button>
+
+                <NotificationsPopover
+                  isOpen={popoverOpen}
+                  onClose={() => setPopoverOpen(false)}
+                />
+              </div>
 
               <div className="hidden lg:block">
                 <ThemeToggle />
