@@ -10,3 +10,4 @@ export * from "./skeletons";
 export * from "./dev-controls";
 export * from "./contract-details";
 export * from "./new-contract";
+export * from "./sign-contract";
