@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { DashboardHeaderSkeleton } from "./skeletons";
@@ -25,9 +26,11 @@ export function DashboardHeader({ isLoading = false }: DashboardHeaderProps) {
         <Button variant="outline" size="sm" className="rounded-xl px-3.5">
           Download Report
         </Button>
-        <Button size="sm" className="rounded-xl sm:hidden px-3.5">
-          <Plus className="w-4 h-4 mr-1" /> New
-        </Button>
+        <Link href="/contracts/new">
+          <Button size="sm" className="rounded-xl sm:hidden px-3.5">
+            <Plus className="w-4 h-4 mr-1" /> New
+          </Button>
+        </Link>
       </div>
     </div>
   );

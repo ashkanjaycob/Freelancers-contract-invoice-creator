@@ -12,7 +12,7 @@ const defaultSigners: Signer[] = [
 
 export function SignersList({ signers = defaultSigners }: SignersListProps) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-2xs space-y-4">
+    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-2xs space-y-4 overflow-hidden">
       <div className="flex items-center justify-between border-b border-border/60 pb-3">
         <h3 className="font-semibold text-base text-foreground">Signatories & Parties</h3>
         <span className="text-xs text-muted-foreground font-medium">{signers.length} Parties</span>

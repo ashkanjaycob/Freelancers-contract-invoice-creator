@@ -116,10 +116,12 @@ export default function ContractsPage() {
               Browse, search, and manage all your digital agreements in one place.
             </p>
           </div>
-          <Button className="gap-2 rounded-xl px-4 h-9 text-xs sm:text-sm font-semibold shadow-xs shrink-0 self-start md:self-auto">
-            <Plus className="w-4 h-4" />
-            Create New Contract
-          </Button>
+          <Link href="/contracts/new">
+            <Button className="gap-2 rounded-xl px-4 h-9 text-xs sm:text-sm font-semibold shadow-xs shrink-0 self-start md:self-auto">
+              <Plus className="w-4 h-4" />
+              Create New Contract
+            </Button>
+          </Link>
         </div>
 
         {/* Filter Toolbar Container */}

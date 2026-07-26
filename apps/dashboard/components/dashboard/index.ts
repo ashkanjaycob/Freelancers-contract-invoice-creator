@@ -9,3 +9,4 @@ export * from "./empty-state";
 export * from "./skeletons";
 export * from "./dev-controls";
 export * from "./contract-details";
+export * from "./new-contract";

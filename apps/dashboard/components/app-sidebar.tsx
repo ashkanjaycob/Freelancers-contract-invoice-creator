@@ -314,11 +314,13 @@ export function AppLayout({ children }: SidebarProps) {
                 <ThemeToggle />
               </div>
 
-              <Button className="gap-2 rounded-xl shadow-xs text-xs sm:text-sm px-3.5 sm:px-4">
-                <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline">New Contract</span>
-                <span className="sm:hidden">New</span>
-              </Button>
+              <Link href="/contracts/new">
+                <Button className="gap-2 rounded-xl shadow-xs text-xs sm:text-sm px-3.5 sm:px-4">
+                  <Plus className="w-4 h-4" />
+                  <span className="hidden sm:inline">New Contract</span>
+                  <span className="sm:hidden">New</span>
+                </Button>
+              </Link>
             </div>
           </div>
         </header>
