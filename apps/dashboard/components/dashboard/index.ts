@@ -15,3 +15,4 @@ export * from "./profile";
 export * from "./notifications";
 export * from "./billing";
 export * from "./settings";
+export * from "./help";

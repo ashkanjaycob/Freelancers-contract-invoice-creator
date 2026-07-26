@@ -494,3 +494,29 @@ export function SettingsPageSkeleton() {
     </div>
   );
 }
+
+/**
+ * 9. Help & Support Page Skeleton (Contact Cards, Tickets Table, FAQ Accordion)
+ */
+export function HelpPageSkeleton() {
+  return (
+    <div className="space-y-6 sm:space-y-8 animate-pulse">
+      {/* Contact Channels Cards Grid Skeleton */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="p-6 rounded-3xl border border-border bg-card shadow-2xs space-y-4">
+            <div className="w-10 h-10 rounded-2xl bg-muted" />
+            <div className="space-y-2">
+              <div className="h-5 w-36 bg-muted rounded-md" />
+              <div className="h-3.5 w-48 bg-muted rounded-md" />
+            </div>
+            <div className="h-9 w-full bg-muted/40 rounded-xl pt-2" />
+          </div>
+        ))}
+      </div>
+
+      {/* Support Tickets Table Skeleton */}
+      <TableSkeleton />
+    </div>
+  );
+}

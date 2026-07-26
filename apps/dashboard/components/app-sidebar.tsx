@@ -68,7 +68,7 @@ const secondaryNavItems: NavItem[] = [
   { title: "User Profile", href: "/profile", icon: User },
   { title: "Billing & Plans", href: "/billing", icon: CreditCard },
   { title: "Settings", href: "/settings", icon: Settings },
-  { title: "Help & Support", href: "#support", icon: HelpCircle },
+  { title: "Help & Support", href: "/help", icon: HelpCircle },
 ];
 
 interface SidebarContentProps {
