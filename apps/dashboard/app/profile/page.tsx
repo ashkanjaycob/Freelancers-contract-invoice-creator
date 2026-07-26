@@ -11,7 +11,7 @@ import {
   UserProfileData,
   VerificationStatus,
   DevControls,
-  TableSkeleton,
+  ProfilePageSkeleton,
 } from "@/components/dashboard";
 
 const INITIAL_USER_PROFILE: UserProfileData = {
@@ -114,7 +114,7 @@ export default function ProfilePage() {
         </div>
 
         {isLoading ? (
-          <TableSkeleton />
+          <ProfilePageSkeleton />
         ) : (
           <>
             {/* Tab 1: Personal & Contact Form */}

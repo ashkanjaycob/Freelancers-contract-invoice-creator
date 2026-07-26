@@ -23,6 +23,7 @@ import {
   NewContractFormData,
   StepNumber,
   DevControls,
+  CreateContractSkeleton,
 } from "@/components/dashboard";
 
 const INITIAL_FORM_DATA: NewContractFormData = {
@@ -207,99 +208,105 @@ export default function NewContractPage() {
           </p>
         </div>
 
-        {/* Stepper Progress Bar */}
-        <Stepper
-          currentStep={currentStep}
-          onStepClick={(step) => {
-            if (step < currentStep || validateStep(currentStep)) {
-              setCurrentStep(step);
-            }
-          }}
-        />
-
-        {/* Main Step Form Container */}
-        <div className="p-6 sm:p-8 rounded-2xl border border-border bg-card shadow-2xs">
-          {currentStep === 1 && (
-            <Step1PartyInfo
-              formData={formData}
-              setFormData={setFormData}
-              errors={errors}
-              setErrors={setErrors}
+        {isLoading ? (
+          <CreateContractSkeleton />
+        ) : (
+          <>
+            {/* Stepper Progress Bar */}
+            <Stepper
+              currentStep={currentStep}
+              onStepClick={(step) => {
+                if (step < currentStep || validateStep(currentStep)) {
+                  setCurrentStep(step);
+                }
+              }}
             />
-          )}
 
-          {currentStep === 2 && (
-            <Step2TermsContent
-              formData={formData}
-              setFormData={setFormData}
-              errors={errors}
-              setErrors={setErrors}
-            />
-          )}
+            {/* Main Step Form Container */}
+            <div className="p-6 sm:p-8 rounded-2xl border border-border bg-card shadow-2xs">
+              {currentStep === 1 && (
+                <Step1PartyInfo
+                  formData={formData}
+                  setFormData={setFormData}
+                  errors={errors}
+                  setErrors={setErrors}
+                />
+              )}
 
-          {currentStep === 3 && (
-            <Step3SignatureSettings
-              formData={formData}
-              setFormData={setFormData}
-            />
-          )}
+              {currentStep === 2 && (
+                <Step2TermsContent
+                  formData={formData}
+                  setFormData={setFormData}
+                  errors={errors}
+                  setErrors={setErrors}
+                />
+              )}
 
-          {currentStep === 4 && <Step4FinalPreview formData={formData} />}
+              {currentStep === 3 && (
+                <Step3SignatureSettings
+                  formData={formData}
+                  setFormData={setFormData}
+                />
+              )}
 
-          {currentStep === 5 && (
-            <Step5SendNotifications
-              formData={formData}
-              setFormData={setFormData}
-            />
-          )}
+              {currentStep === 4 && <Step4FinalPreview formData={formData} />}
 
-          {/* Wizard Action Toolbar */}
-          <div className="mt-8 pt-6 border-t border-border/60 flex flex-wrap items-center justify-between gap-3">
-            {/* Save Draft Button */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleSaveDraftManual}
-              className="rounded-xl text-xs gap-1.5"
-            >
-              <Save className="w-3.5 h-3.5 text-muted-foreground" /> Save Draft
-            </Button>
+              {currentStep === 5 && (
+                <Step5SendNotifications
+                  formData={formData}
+                  setFormData={setFormData}
+                />
+              )}
 
-            {/* Navigation Buttons */}
-            <div className="flex items-center gap-2.5 ml-auto">
-              {currentStep > 1 && (
+              {/* Wizard Action Toolbar */}
+              <div className="mt-8 pt-6 border-t border-border/60 flex flex-wrap items-center justify-between gap-3">
+                {/* Save Draft Button */}
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handlePrevious}
-                  className="rounded-xl text-xs gap-1"
+                  onClick={handleSaveDraftManual}
+                  className="rounded-xl text-xs gap-1.5"
                 >
-                  <ChevronLeft className="w-4 h-4" /> Previous Step
+                  <Save className="w-3.5 h-3.5 text-muted-foreground" /> Save Draft
                 </Button>
-              )}
 
-              {currentStep < 5 ? (
-                <Button
-                  size="sm"
-                  onClick={handleNext}
-                  className="rounded-xl text-xs gap-1 font-semibold px-4"
-                >
-                  Next Step <ChevronRight className="w-4 h-4" />
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  onClick={handleSendContract}
-                  disabled={isSending}
-                  className="rounded-xl text-xs gap-2 font-semibold px-5 shadow-xs"
-                >
-                  <Send className={`w-3.5 h-3.5 ${isSending ? "animate-pulse" : ""}`} />
-                  {isSending ? "Dispatching..." : "Send & Dispatch Contract"}
-                </Button>
-              )}
+                {/* Navigation Buttons */}
+                <div className="flex items-center gap-2.5 ml-auto">
+                  {currentStep > 1 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handlePrevious}
+                      className="rounded-xl text-xs gap-1"
+                    >
+                      <ChevronLeft className="w-4 h-4" /> Previous Step
+                    </Button>
+                  )}
+
+                  {currentStep < 5 ? (
+                    <Button
+                      size="sm"
+                      onClick={handleNext}
+                      className="rounded-xl text-xs gap-1 font-semibold px-4"
+                    >
+                      Next Step <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={handleSendContract}
+                      disabled={isSending}
+                      className="rounded-xl text-xs gap-2 font-semibold px-5 shadow-xs"
+                    >
+                      <Send className={`w-3.5 h-3.5 ${isSending ? "animate-pulse" : ""}`} />
+                      {isSending ? "Dispatching..." : "Send & Dispatch Contract"}
+                    </Button>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </div>
 
       {/* Dispatch Success Modal */}

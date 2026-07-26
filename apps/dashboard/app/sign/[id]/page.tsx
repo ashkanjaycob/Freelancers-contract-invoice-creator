@@ -22,7 +22,7 @@ import {
   ExpiredState,
   SignatureData,
   DevControls,
-  TableSkeleton,
+  SignContractSkeleton,
 } from "@/components/dashboard";
 
 export default function PublicSignContractPage() {
@@ -132,7 +132,7 @@ export default function PublicSignContractPage() {
         </div>
 
         {isLoading ? (
-          <TableSkeleton />
+          <SignContractSkeleton />
         ) : (
           <>
             {/* Step 1: Full Document Viewer with Scroll Lock */}

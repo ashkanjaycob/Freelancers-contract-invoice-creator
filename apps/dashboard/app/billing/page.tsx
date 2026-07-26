@@ -11,7 +11,7 @@ import {
   PaymentHistoryTable,
   PaymentMethodsCard,
   DevControls,
-  TableSkeleton,
+  BillingPageSkeleton,
 } from "@/components/dashboard";
 
 export default function BillingPage() {
@@ -65,7 +65,7 @@ export default function BillingPage() {
         </div>
 
         {isLoading ? (
-          <TableSkeleton />
+          <BillingPageSkeleton />
         ) : viewRole === "user" ? (
           /* ================= USER VIEW (Default Clean Card) ================= */
           <div className="space-y-6 animate-in fade-in duration-200">

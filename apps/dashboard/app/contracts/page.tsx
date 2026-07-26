@@ -20,7 +20,7 @@ import {
   Contract,
   ContractStatus,
   DevControls,
-  TableSkeleton,
+  ContractsPageSkeleton,
 } from "@/components/dashboard";
 
 const STATUS_FILTERS: Array<"All" | ContractStatus> = [
@@ -196,7 +196,7 @@ export default function ContractsPage() {
 
         {/* Content Section (Loading / Empty / Table / Mobile List) */}
         {isLoading ? (
-          <TableSkeleton />
+          <ContractsPageSkeleton />
         ) : filteredContracts.length === 0 ? (
           /* Empty Filter State */
           <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-4 min-h-[320px]">

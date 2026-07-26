@@ -10,7 +10,7 @@ import {
   NotificationItem,
   EmptyNotificationsState,
   DevControls,
-  TableSkeleton,
+  NotificationsPageSkeleton,
 } from "@/components/dashboard";
 
 export default function NotificationsPage() {
@@ -139,7 +139,7 @@ export default function NotificationsPage() {
         )}
 
         {isLoading ? (
-          <TableSkeleton />
+          <NotificationsPageSkeleton />
         ) : filteredNotifications.length === 0 ? (
           <EmptyNotificationsState
             onReset={() => {
