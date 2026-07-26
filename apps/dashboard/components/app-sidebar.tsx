@@ -19,6 +19,7 @@ import {
   Sparkles,
   Search,
   Bell,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -53,6 +54,7 @@ const mainNavItems: NavItem[] = [
 ];
 
 const secondaryNavItems: NavItem[] = [
+  { title: "User Profile", href: "/profile", icon: User },
   { title: "Settings", href: "#settings", icon: Settings },
   { title: "Help & Support", href: "#support", icon: HelpCircle },
 ];
@@ -207,19 +209,22 @@ function SidebarContent({ onCloseMobile }: SidebarContentProps) {
 
         {/* User Profile Footer */}
         <div className="flex items-center justify-between pt-0.5">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8.5 h-8.5 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0">
+          <Link
+            href="/profile"
+            className="flex items-center gap-3 min-w-0 group hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            <div className="w-8.5 h-8.5 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0 group-hover:scale-105 transition-transform">
               A
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium text-foreground truncate">
+              <div className="text-sm font-medium text-foreground truncate group-hover:underline">
                 Ashi Jaycob
               </div>
               <div className="text-xs text-muted-foreground truncate">
                 ashi@fastcontract.io
               </div>
             </div>
-          </div>
+          </Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
           </div>

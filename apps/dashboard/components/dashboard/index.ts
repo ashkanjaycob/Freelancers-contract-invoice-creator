@@ -11,3 +11,4 @@ export * from "./dev-controls";
 export * from "./contract-details";
 export * from "./new-contract";
 export * from "./sign-contract";
+export * from "./profile";
