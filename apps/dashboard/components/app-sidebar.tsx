@@ -21,6 +21,8 @@ import {
   Bell,
   User,
   CreditCard,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -71,9 +73,15 @@ const secondaryNavItems: NavItem[] = [
 
 interface SidebarContentProps {
   onCloseMobile?: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-function SidebarContent({ onCloseMobile }: SidebarContentProps) {
+function SidebarContent({
+  onCloseMobile,
+  isCollapsed = false,
+  onToggleCollapse,
+}: SidebarContentProps) {
   const pathname = usePathname();
 
   const checkIsActive = (href: string) => {
@@ -87,43 +95,114 @@ function SidebarContent({ onCloseMobile }: SidebarContentProps) {
   };
 
   return (
-    <div className="h-full flex flex-col justify-between select-none">
+    <div className="h-full flex flex-col justify-between select-none overflow-hidden">
       {/* Brand Header */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-sidebar-border/60">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-2xl bg-foreground text-background flex items-center justify-center font-bold text-base shadow-xs">
-            <ShieldCheck className="w-5 h-5" />
+      <div
+        className={cn(
+          "h-16 flex items-center border-b border-sidebar-border/60 transition-all duration-300",
+          isCollapsed ? "px-0 justify-center" : "px-4 sm:px-5 justify-between"
+        )}
+      >
+        {isCollapsed ? (
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              title="Fast E-Contract Workspace"
+              className="h-9 w-9 rounded-2xl bg-foreground text-background flex items-center justify-center font-bold text-base shadow-xs"
+            >
+              <ShieldCheck className="w-5 h-5" />
+            </Link>
+            {onToggleCollapse && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onToggleCollapse}
+                title="Expand Sidebar"
+                className="hidden lg:flex h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+              >
+                <PanelLeftOpen className="w-4.5 h-4.5" />
+                <span className="sr-only">Expand Sidebar</span>
+              </Button>
+            )}
           </div>
-          <div className="flex flex-col">
-            <span className="font-bold text-base tracking-tight leading-tight">
-              Fast E-Contract
-            </span>
-            <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
-              Workspace
-            </span>
-          </div>
-        </Link>
+        ) : (
+          <>
+            <Link href="/" className="flex items-center gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-2xl bg-foreground text-background flex items-center justify-center font-bold text-base shadow-xs shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-bold text-base tracking-tight leading-tight truncate">
+                  Fast E-Contract
+                </span>
+                <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+                  Workspace
+                </span>
+              </div>
+            </Link>
 
-        {onCloseMobile && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
-            onClick={onCloseMobile}
-          >
-            <X className="w-5 h-5" />
-            <span className="sr-only">Close sidebar</span>
-          </Button>
+            <div className="flex items-center gap-1">
+              {onToggleCollapse && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onToggleCollapse}
+                  title="Collapse Sidebar"
+                  className="hidden lg:flex h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                >
+                  <PanelLeftClose className="w-4.5 h-4.5" />
+                  <span className="sr-only">Collapse Sidebar</span>
+                </Button>
+              )}
+
+              {onCloseMobile && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground"
+                  onClick={onCloseMobile}
+                >
+                  <X className="w-5 h-5" />
+                  <span className="sr-only">Close sidebar</span>
+                </Button>
+              )}
+            </div>
+          </>
         )}
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-6">
+      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-6 scrollbar-none">
         <div>
           <nav className="space-y-1">
             {mainNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = checkIsActive(item.href);
+
+              if (isCollapsed) {
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.href}
+                    title={item.title}
+                    onClick={() => {
+                      if (onCloseMobile) onCloseMobile();
+                    }}
+                    className={cn(
+                      "flex items-center justify-center h-10 w-10 mx-auto rounded-xl transition-all duration-200 group relative",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                    )}
+                  >
+                    <Icon className="w-4.5 h-4.5 transition-transform duration-200 group-hover:scale-110" />
+                    {item.badge && (
+                      <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary border-2 border-sidebar" />
+                    )}
+                  </Link>
+                );
+              }
+
               return (
                 <Link
                   key={item.title}
@@ -177,6 +256,28 @@ function SidebarContent({ onCloseMobile }: SidebarContentProps) {
             {secondaryNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = checkIsActive(item.href);
+
+              if (isCollapsed) {
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.href}
+                    title={item.title}
+                    onClick={() => {
+                      if (onCloseMobile) onCloseMobile();
+                    }}
+                    className={cn(
+                      "flex items-center justify-center h-10 w-10 mx-auto rounded-xl transition-all duration-200 group relative",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary/80"
+                    )}
+                  >
+                    <Icon className="w-4.5 h-4.5 transition-transform duration-200 group-hover:scale-110" />
+                  </Link>
+                );
+              }
+
               return (
                 <Link
                   key={item.title}
@@ -204,41 +305,61 @@ function SidebarContent({ onCloseMobile }: SidebarContentProps) {
       </div>
 
       {/* Bottom Pinned Section */}
-      <div className="p-3.5 space-y-3 border-t border-sidebar-border/60 bg-sidebar/50 mt-auto">
+      <div
+        className={cn(
+          "border-t border-sidebar-border/60 bg-sidebar/50 mt-auto transition-all duration-300",
+          isCollapsed ? "p-2 flex flex-col items-center gap-3" : "p-3.5 space-y-3"
+        )}
+      >
         {/* Free Access Period Alert Card */}
-        <div className="p-3.5 rounded-2xl bg-secondary/80 border border-border/80 relative overflow-hidden space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            <Sparkles className="w-3.5 h-3.5 text-foreground/80" /> Free Access
-            Period
+        {!isCollapsed && (
+          <div className="p-3.5 rounded-2xl bg-secondary/80 border border-border/80 relative overflow-hidden space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+              <Sparkles className="w-3.5 h-3.5 text-foreground/80" /> Free Access
+              Period
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              This app is currently free until the next official information
+              release from the company.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            This app is currently free until the next official information
-            release from the company.
-          </p>
-        </div>
+        )}
 
         {/* User Profile Footer */}
-        <div className="flex items-center justify-between pt-0.5">
-          <Link
-            href="/profile"
-            className="flex items-center gap-3 min-w-0 group hover:opacity-90 transition-opacity cursor-pointer"
-          >
-            <div className="w-8.5 h-8.5 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0 group-hover:scale-105 transition-transform">
+        {isCollapsed ? (
+          <div className="flex flex-col items-center gap-2 py-1">
+            <Link
+              href="/profile"
+              title="Ashi Jaycob (ashi@fastcontract.io)"
+              className="w-9 h-9 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs group-hover:scale-105 transition-transform"
+            >
               A
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium text-foreground truncate group-hover:underline">
-                Ashi Jaycob
-              </div>
-              <div className="text-xs text-muted-foreground truncate">
-                ashi@fastcontract.io
-              </div>
-            </div>
-          </Link>
-          <div className="flex items-center gap-1">
+            </Link>
             <ThemeToggle />
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between pt-0.5">
+            <Link
+              href="/profile"
+              className="flex items-center gap-3 min-w-0 group hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <div className="w-8.5 h-8.5 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0 group-hover:scale-105 transition-transform">
+                A
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium text-foreground truncate group-hover:underline">
+                  Ashi Jaycob
+                </div>
+                <div className="text-xs text-muted-foreground truncate">
+                  ashi@fastcontract.io
+                </div>
+              </div>
+            </Link>
+            <div className="flex items-center gap-1">
+              <ThemeToggle />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -251,6 +372,30 @@ interface SidebarProps {
 export function AppLayout({ children }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [popoverOpen, setPopoverOpen] = React.useState(false);
+
+  // Desktop Collapsed / Expanded state with local storage persistence
+  const [isCollapsed, setIsCollapsed] = React.useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        return localStorage.getItem("fast_econtract_sidebar_collapsed") === "true";
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
+
+  const toggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("fast_econtract_sidebar_collapsed", String(next));
+      } catch {
+        // Ignore write errors
+      }
+      return next;
+    });
+  };
 
   // Prevent background scroll when mobile sidebar drawer is open
   React.useEffect(() => {
@@ -266,9 +411,17 @@ export function AppLayout({ children }: SidebarProps) {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex antialiased">
-      {/* Desktop Sidebar (Fixed Left) */}
-      <aside className="hidden lg:flex flex-col w-64 xl:w-72 border-r border-sidebar-border bg-sidebar fixed inset-y-0 left-0 z-30">
-        <SidebarContent />
+      {/* Desktop Sidebar (Fixed Left with Collapsible Width) */}
+      <aside
+        className={cn(
+          "hidden lg:flex flex-col border-r border-sidebar-border bg-sidebar fixed inset-y-0 left-0 z-30 transition-all duration-300 ease-in-out",
+          isCollapsed ? "w-20" : "w-64 xl:w-72"
+        )}
+      >
+        <SidebarContent
+          isCollapsed={isCollapsed}
+          onToggleCollapse={toggleCollapse}
+        />
       </aside>
 
       {/* Mobile Sidebar Overlay + Slide-over Drawer */}
@@ -288,7 +441,12 @@ export function AppLayout({ children }: SidebarProps) {
       )}
 
       {/* Main Container Area */}
-      <div className="flex-1 flex flex-col lg:pl-64 xl:pl-72 min-w-0">
+      <div
+        className={cn(
+          "flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out",
+          isCollapsed ? "lg:pl-20" : "lg:pl-64 xl:pl-72"
+        )}
+      >
         {/* Top Navbar Header */}
         <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-4">
