@@ -22,7 +22,7 @@ import {
   AuditLog,
   CancelModal,
   DevControls,
-  TableSkeleton,
+  ContractDetailsSkeleton,
 } from "@/components/dashboard";
 
 export default function ContractDetailsPage() {
@@ -103,7 +103,7 @@ export default function ContractDetailsPage() {
             <ChevronLeft className="w-4 h-4" /> Back to Contracts
           </Link>
 
-          <div className="rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 p-8 sm:p-14 text-center flex flex-col items-center justify-center space-y-4 min-h-[380px]">
+          <div className="rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 p-8 sm:p-14 text-center flex flex-col items-center justify-center space-y-4 min-h-95">
             <div className="w-14 h-14 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20 shadow-2xs">
               <FileX2 className="w-7 h-7" />
             </div>
@@ -234,7 +234,7 @@ export default function ContractDetailsPage() {
 
         {/* Loading Skeleton or Main Content Grid */}
         {isLoading ? (
-          <TableSkeleton />
+          <ContractDetailsSkeleton />
         ) : (
           <>
             {/* Progress Timeline Flow */}

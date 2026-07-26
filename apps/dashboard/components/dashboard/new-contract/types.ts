@@ -1,19 +1,29 @@
 export interface NewContractFormData {
-  // Step 1: Party & Contract Info
-  title: string;
-  contractType: string;
-  amount: string;
+  // Step 1: Contracting Party Contact Details
+  partyType: "individual" | "company";
   partyName: string;
+  partyTaxId: string; // VAT / TIN number
   partyEmail: string;
+  phoneCountryCode: string;
   partyPhone: string;
   partyTelegram: string;
-  partyCompany: string;
 
-  // Step 2: Terms & Content
+  // Address
+  country: string;
+  city: string;
+  streetAddress: string;
+
+  // Step 2: Terms, Financials & Content
+  contractType: string;
+  currency: string;
+  serviceDescription: string;
+  totalAmount: string;
+  depositAmount: string;
   templateId: string;
   customTerms: string;
-  paymentMethod: string;
+  paymentMethod: "monthly_recurring" | "deposit_percentage" | string;
   expirationDate: string;
+  governingLawCountry: string;
 
   // Step 3: Signature Settings
   authMethod: "email_otp" | "sms_otp" | "none";

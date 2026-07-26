@@ -7,14 +7,14 @@ import { Button } from "@/components/ui/button";
 interface DevControlsProps {
   isLoading: boolean;
   setIsLoading: (val: boolean | ((prev: boolean) => boolean)) => void;
-  isEmpty: boolean;
-  setIsEmpty: (val: boolean | ((prev: boolean) => boolean)) => void;
+  isEmpty?: boolean;
+  setIsEmpty?: (val: boolean | ((prev: boolean) => boolean)) => void;
 }
 
 export function DevControls({
   isLoading,
   setIsLoading,
-  isEmpty,
+  isEmpty = false,
   setIsEmpty,
 }: DevControlsProps) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -53,7 +53,9 @@ export function DevControls({
               <button
                 onClick={() => setIsLoading((prev) => !prev)}
                 className={`w-10 h-6 flex items-center rounded-full p-1 transition-colors ${
-                  isLoading ? "bg-foreground justify-end" : "bg-muted justify-start"
+                  isLoading
+                    ? "bg-foreground justify-end"
+                    : "bg-muted justify-start"
                 }`}
               >
                 <span
@@ -65,21 +67,25 @@ export function DevControls({
             </div>
 
             {/* Toggle Empty vs Mock State */}
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium">Empty State</span>
-              <button
-                onClick={() => setIsEmpty((prev) => !prev)}
-                className={`w-10 h-6 flex items-center rounded-full p-1 transition-colors ${
-                  isEmpty ? "bg-foreground justify-end" : "bg-muted justify-start"
-                }`}
-              >
-                <span
-                  className={`w-4 h-4 rounded-full transition-transform ${
-                    isEmpty ? "bg-background" : "bg-muted-foreground/60"
+            {setIsEmpty && (
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium">Empty State</span>
+                <button
+                  onClick={() => setIsEmpty((prev) => !prev)}
+                  className={`w-10 h-6 flex items-center rounded-full p-1 transition-colors ${
+                    isEmpty
+                      ? "bg-foreground justify-end"
+                      : "bg-muted justify-start"
                   }`}
-                />
-              </button>
-            </div>
+                >
+                  <span
+                    className={`w-4 h-4 rounded-full transition-transform ${
+                      isEmpty ? "bg-background" : "bg-muted-foreground/60"
+                    }`}
+                  />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Action: Simulate Async Load */}
@@ -91,7 +97,9 @@ export function DevControls({
               disabled={isLoading}
               className="w-full text-xs gap-2 rounded-xl h-8"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`}
+              />
               Simulate 1.5s Load
             </Button>
           </div>
@@ -101,7 +109,7 @@ export function DevControls({
       {/* Floating Toggle Pill Button */}
       <Button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="rounded-full shadow-lg gap-2 h-10 px-4 bg-foreground text-background hover:bg-foreground/90 transition-transform active:scale-95"
+        className="rounded-full shadow-lg gap-2 h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 transition-transform active:scale-95"
       >
         <Settings2 className="w-4 h-4" />
         <span className="text-xs font-semibold">Dev Controls</span>
