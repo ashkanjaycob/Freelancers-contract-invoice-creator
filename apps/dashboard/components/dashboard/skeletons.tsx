@@ -456,3 +456,41 @@ export function CreateContractSkeleton() {
     </div>
   );
 }
+
+/**
+ * 8. Settings Page Skeleton (Notification Card, Language & Timezone Card, Danger Zone Card)
+ */
+export function SettingsPageSkeleton() {
+  return (
+    <div className="space-y-6 sm:space-y-8 animate-pulse">
+      {/* Notification Preferences Skeleton */}
+      <div className="p-6 sm:p-8 rounded-3xl border border-border bg-card shadow-2xs space-y-6">
+        <div className="flex items-center justify-between border-b border-border/60 pb-5">
+          <div className="space-y-2">
+            <div className="h-6 w-48 bg-muted rounded-md" />
+            <div className="h-3.5 w-72 bg-muted rounded-md" />
+          </div>
+        </div>
+        <div className="space-y-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-16 w-full bg-muted/40 rounded-2xl border border-border/40" />
+          ))}
+        </div>
+      </div>
+
+      {/* Language & Regional Settings Skeleton */}
+      <div className="p-6 sm:p-8 rounded-3xl border border-border bg-card shadow-2xs space-y-6">
+        <div className="flex items-center justify-between border-b border-border/60 pb-5">
+          <div className="space-y-2">
+            <div className="h-6 w-56 bg-muted rounded-md" />
+            <div className="h-3.5 w-80 bg-muted rounded-md" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="h-14 bg-muted/40 rounded-xl" />
+          <div className="h-14 bg-muted/40 rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
