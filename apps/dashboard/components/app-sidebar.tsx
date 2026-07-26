@@ -20,6 +20,7 @@ import {
   Search,
   Bell,
   User,
+  CreditCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -63,6 +64,7 @@ const secondaryNavItems: NavItem[] = [
     badgeVariant: "warning",
   },
   { title: "User Profile", href: "/profile", icon: User },
+  { title: "Billing & Plans", href: "/billing", icon: CreditCard },
   { title: "Settings", href: "#settings", icon: Settings },
   { title: "Help & Support", href: "#support", icon: HelpCircle },
 ];

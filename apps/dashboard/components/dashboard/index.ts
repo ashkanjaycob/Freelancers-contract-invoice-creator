@@ -13,3 +13,4 @@ export * from "./new-contract";
 export * from "./sign-contract";
 export * from "./profile";
 export * from "./notifications";
+export * from "./billing";
