@@ -26,18 +26,26 @@ import {
 } from "@/components/dashboard";
 
 const INITIAL_FORM_DATA: NewContractFormData = {
-  title: "",
   contractType: "web_dev",
-  amount: "",
+  currency: "USD",
+  serviceDescription: "",
+  totalAmount: "",
+  depositAmount: "",
+  partyType: "individual",
   partyName: "",
+  partyTaxId: "",
   partyEmail: "",
+  phoneCountryCode: "+1",
   partyPhone: "",
   partyTelegram: "",
-  partyCompany: "",
+  country: "",
+  city: "",
+  streetAddress: "",
   templateId: "tpl_web_dev",
   customTerms: "",
   paymentMethod: "50_50",
   expirationDate: "",
+  governingLawCountry: "United States (Delaware)",
   authMethod: "email_otp",
   requireWitness: false,
   signingOrder: "parallel",
@@ -96,9 +104,12 @@ export default function NewContractPage() {
     const newErrors: Record<string, string> = {};
 
     if (step === 1) {
-      if (!formData.title.trim()) newErrors.title = "Contract title is required";
-      if (!formData.amount.trim()) newErrors.amount = "Contract value amount is required";
-      if (!formData.partyName.trim()) newErrors.partyName = "Party full name is required";
+      if (!formData.partyName.trim()) {
+        newErrors.partyName = formData.partyType === "company" ? "Company name is required" : "Full name is required";
+      }
+      if (!formData.country.trim()) newErrors.country = "Country selection is required";
+      if (!formData.city.trim()) newErrors.city = "City is required";
+      if (!formData.streetAddress.trim()) newErrors.streetAddress = "Street address is required";
 
       if (!formData.partyEmail.trim()) {
         newErrors.partyEmail = "Party email address is required";
@@ -107,6 +118,12 @@ export default function NewContractPage() {
       }
 
       if (!formData.partyPhone.trim()) newErrors.partyPhone = "Party contact number is required";
+    }
+
+    if (step === 2) {
+      if (!formData.totalAmount.trim()) {
+        newErrors.totalAmount = "Total contract amount is required";
+      }
     }
 
     setErrors(newErrors);
@@ -140,7 +157,7 @@ export default function NewContractPage() {
   };
 
   const handleSendContract = () => {
-    if (validateStep(1)) {
+    if (validateStep(1) && validateStep(2)) {
       setIsSending(true);
       setTimeout(() => {
         setIsSending(false);
@@ -152,7 +169,11 @@ export default function NewContractPage() {
         }
       }, 1500);
     } else {
-      setCurrentStep(1);
+      if (!validateStep(1)) {
+        setCurrentStep(1);
+      } else if (!validateStep(2)) {
+        setCurrentStep(2);
+      }
     }
   };
 
@@ -211,6 +232,8 @@ export default function NewContractPage() {
             <Step2TermsContent
               formData={formData}
               setFormData={setFormData}
+              errors={errors}
+              setErrors={setErrors}
             />
           )}
 

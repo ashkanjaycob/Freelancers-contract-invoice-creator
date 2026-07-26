@@ -5,6 +5,23 @@ interface Step4FinalPreviewProps {
   formData: NewContractFormData;
 }
 
+const TEMPLATE_NAMES: Record<string, string> = {
+  tpl_web_dev: "Master Web Development Agreement",
+  tpl_design: "UI/UX Retainer & Consulting Terms",
+  tpl_sow: "Statement of Work (SOW) Standard",
+  tpl_nda: "Mutual Non-Disclosure Agreement (NDA)",
+};
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+  AED: "AED ",
+  CAD: "$",
+  AUD: "$",
+  TRY: "₺",
+};
+
 export function Step4FinalPreview({ formData }: Step4FinalPreviewProps) {
   const currentDate = new Date().toLocaleDateString("en-US", {
     month: "short",
@@ -12,11 +29,32 @@ export function Step4FinalPreview({ formData }: Step4FinalPreviewProps) {
     year: "numeric",
   });
 
+  const documentTitle =
+    TEMPLATE_NAMES[formData.templateId] || "Official Electronic Agreement";
+
+  const symbol = CURRENCY_SYMBOLS[formData.currency] || "$";
+
+  const parseNum = (val: string) => {
+    const cleaned = (val || "").replace(/[^0-9.]/g, "");
+    return parseFloat(cleaned) || 0;
+  };
+
+  const totalVal = parseNum(formData.totalAmount);
+  const depositVal = parseNum(formData.depositAmount);
+  const remainingVal = Math.max(totalVal - depositVal, 0);
+
+  const depositPercent =
+    totalVal > 0 ? Math.min((depositVal / totalVal) * 100, 100) : 0;
+  const remainingPercent =
+    totalVal > 0 ? Math.max(100 - depositPercent, 0) : 0;
+
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       <div className="border-b border-border/60 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h3 className="font-bold text-base text-foreground">Step 4: Final Document Preview</h3>
+          <h3 className="font-bold text-base text-foreground">
+            Step 4: Final Document Preview
+          </h3>
           <p className="text-xs text-muted-foreground">
             Review exact document contents as they will be received and signed by the recipient.
           </p>
@@ -35,7 +73,7 @@ export function Step4FinalPreview({ formData }: Step4FinalPreviewProps) {
               Official Electronic Agreement
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-foreground mt-1">
-              {formData.title || "Untitled Agreement"}
+              {documentTitle}
             </h2>
             <div className="text-xs text-muted-foreground mt-1">
               Date Created: {currentDate}
@@ -43,10 +81,17 @@ export function Step4FinalPreview({ formData }: Step4FinalPreviewProps) {
           </div>
           <div className="text-right">
             <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Total Value
+              Total Contract Value
             </div>
             <div className="text-xl font-extrabold text-foreground">
-              ${formData.amount || "0.00"}
+              {symbol}
+              {totalVal.toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </div>
+            <div className="text-[11px] text-muted-foreground mt-0.5">
+              Currency: {formData.currency || "USD"}
             </div>
           </div>
         </div>
@@ -60,11 +105,15 @@ export function Step4FinalPreview({ formData }: Step4FinalPreviewProps) {
             <div className="font-semibold text-foreground mt-1">Ashi Jaycob</div>
             <div className="text-muted-foreground">ashi@fastcontract.io</div>
             <div className="text-muted-foreground">+1 (555) 019-2831</div>
+            <div className="text-muted-foreground">San Francisco, United States</div>
           </div>
 
           <div>
-            <div className="font-bold uppercase tracking-wider text-muted-foreground text-[10px]">
-              PARTY B (RECIPIENT / CLIENT)
+            <div className="font-bold uppercase tracking-wider text-muted-foreground text-[10px] flex items-center justify-between">
+              <span>PARTY B (RECIPIENT / CLIENT)</span>
+              <span className="capitalize px-1.5 py-0.5 rounded bg-background text-[9px]">
+                {formData.partyType}
+              </span>
             </div>
             <div className="font-semibold text-foreground mt-1">
               {formData.partyName || "Recipient Name"}
@@ -73,43 +122,109 @@ export function Step4FinalPreview({ formData }: Step4FinalPreviewProps) {
               {formData.partyEmail || "recipient@email.com"}
             </div>
             <div className="text-muted-foreground">
-              {formData.partyPhone || "No Phone Provided"}
+              {formData.phoneCountryCode} {formData.partyPhone || "No Phone"}
             </div>
-            {formData.partyTelegram && (
-              <div className="text-muted-foreground">Telegram: {formData.partyTelegram}</div>
+            {formData.partyTaxId && (
+              <div className="text-muted-foreground font-mono">
+                Tax ID: {formData.partyTaxId}
+              </div>
             )}
-            {formData.partyCompany && (
-              <div className="text-muted-foreground font-medium">{formData.partyCompany}</div>
+            {(formData.streetAddress || formData.city || formData.country) && (
+              <div className="text-muted-foreground mt-0.5">
+                {[formData.streetAddress, formData.city, formData.country]
+                  .filter(Boolean)
+                  .join(", ")}
+              </div>
+            )}
+            {formData.partyTelegram && (
+              <div className="text-muted-foreground">
+                Telegram: {formData.partyTelegram}
+              </div>
             )}
           </div>
         </div>
 
         {/* Agreement Body Terms */}
-        <div className="space-y-3 text-xs leading-relaxed text-muted-foreground">
-          <div className="font-bold text-foreground text-xs uppercase tracking-wide">
-            1. Scope of Services & Terms
-          </div>
-          <p>
-            Party A shall provide the professional deliverables and services specified under{" "}
-            <strong className="text-foreground">{formData.title || "this Agreement"}</strong>. Both parties agree to abide by the terms set forth herein.
-          </p>
+        <div className="space-y-4 text-xs leading-relaxed text-muted-foreground">
+          {formData.serviceDescription && (
+            <div>
+              <div className="font-bold text-foreground text-xs uppercase tracking-wide">
+                1. Scope of Services & Deliverables
+              </div>
+              <p className="mt-1 text-foreground/90 whitespace-pre-wrap">
+                {formData.serviceDescription}
+              </p>
+            </div>
+          )}
 
-          <div className="font-bold text-foreground text-xs uppercase tracking-wide pt-2">
-            2. Payment & Terms
+          <div>
+            <div className="font-bold text-foreground text-xs uppercase tracking-wide">
+              2. Financial Valuation & Payment Schedule
+            </div>
+            <div className="mt-1 p-3 rounded-lg border border-border/50 bg-background/50 space-y-1">
+              <div className="flex justify-between">
+                <span>Total Contract Value:</span>
+                <strong className="text-foreground">
+                  {symbol}
+                  {totalVal.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Initial Deposit Payable:</span>
+                <strong className="text-foreground">
+                  {symbol}
+                  {depositVal.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    ({depositPercent.toFixed(1)}%)
+                  </span>
+                </strong>
+              </div>
+              <div className="flex justify-between border-t border-border/40 pt-1 text-emerald-600 dark:text-emerald-400 font-bold">
+                <span>Remaining Balance Due:</span>
+                <span>
+                  {symbol}
+                  {remainingVal.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  <span className="text-[11px] font-normal text-muted-foreground">
+                    ({remainingPercent.toFixed(1)}%)
+                  </span>
+                </span>
+              </div>
+              {formData.paymentMethod === "monthly_recurring" && (
+                <div className="text-[11px] text-primary font-semibold pt-1 border-t border-border/40">
+                  🔄 Structure: Auto-Renewing Monthly Retainer (Recreates on the 1st of each month)
+                </div>
+              )}
+            </div>
           </div>
-          <p>
-            The total agreement value of <strong className="text-foreground">${formData.amount || "0.00"}</strong> shall be settled in accordance with {formData.paymentMethod === "50_50" ? "50% upfront deposit and 50% final release" : "agreed payment terms"}.
-          </p>
+
+          <div>
+            <div className="font-bold text-foreground text-xs uppercase tracking-wide">
+              3. Governing Law & Force Majeure
+            </div>
+            <p className="mt-1 text-foreground/90 leading-relaxed">
+              This Agreement shall be governed by and construed in accordance with the laws of{" "}
+              <strong className="text-foreground">{formData.governingLawCountry || "United States (Delaware)"}</strong>. Neither party shall be held liable for failure or delay in performance caused by Force Majeure events beyond reasonable control (natural disasters, war, government mandates, severe telecommunication disruptions).
+            </p>
+          </div>
 
           {formData.customTerms && (
-            <>
-              <div className="font-bold text-foreground text-xs uppercase tracking-wide pt-2">
-                3. Custom Clauses & Provisions
+            <div>
+              <div className="font-bold text-foreground text-xs uppercase tracking-wide">
+                4. Custom Legal Clauses & Provisions
               </div>
-              <pre className="whitespace-pre-wrap font-sans text-xs bg-muted/30 p-3 rounded-lg border border-border/40 text-foreground/90">
+              <pre className="mt-1 whitespace-pre-wrap font-sans text-xs bg-muted/30 p-3 rounded-lg border border-border/40 text-foreground/90">
                 {formData.customTerms}
               </pre>
-            </>
+            </div>
           )}
         </div>
 
