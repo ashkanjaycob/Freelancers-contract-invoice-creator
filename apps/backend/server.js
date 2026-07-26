@@ -50,11 +50,20 @@ const swaggerUi = require('swagger-ui-express');
 const swaggerDocument = require('./swagger_output.json');
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
+const { initTelegramDns } = require('./services/telegramDns.service');
+
 // Launch the Telegram Bot
-bot.telegram.deleteWebhook({ drop_pending_updates: false })
-  .then(() => bot.launch())
-  .then(() => console.log('🤖 Telegram bot is UP and ready for manual entry'))
-  .catch((err) => console.error('❌ Telegram bot launch error:', err));
+(async () => {
+  try {
+    const activeIp = await initTelegramDns();
+    console.log(`🤖 Connecting to Telegram API (resolved IP: ${activeIp})...`);
+    await bot.telegram.deleteWebhook({ drop_pending_updates: false });
+    bot.launch();
+    console.log('🤖 Telegram bot is UP and ready for manual entry');
+  } catch (err) {
+    console.error('❌ Telegram bot launch error:', err.message);
+  }
+})();
 
 const safeStopBot = (signal) => {
   try {

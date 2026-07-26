@@ -1,6 +1,7 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
+require('../services/telegramDns.service');
 const { Telegraf, Scenes, session, Markup } = require("telegraf");
 const { createClient } = require("@supabase/supabase-js");
 const { generateContractPDF } = require("../services/pdf.services");
@@ -100,7 +101,19 @@ const connectSheetScene = new Scenes.WizardScene(
 // ==========================================
 // 2. INITIALIZATION & GLOBAL HANDLERS
 // ==========================================
-const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
+let botOptions = {};
+const proxyUrl = process.env.BOT_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
+if (proxyUrl) {
+  try {
+    const { HttpsProxyAgent } = require('https-proxy-agent');
+    console.log(`📡 Using proxy for Telegram Bot: ${proxyUrl}`);
+    botOptions.telegram = { agent: new HttpsProxyAgent(proxyUrl) };
+  } catch (err) {
+    console.warn('⚠️ Could not initialize https-proxy-agent:', err.message);
+  }
+}
+
+const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN, botOptions);
 const stage = new Scenes.Stage([connectSheetScene]);
 
 bot.use(session());
@@ -149,16 +162,22 @@ const checkProfileAndSignature = async (ctx) => {
   if (!user.signature) {
     const frontendUrl = getFrontendUrl();
     const sigLink = `${frontendUrl}/?profile_id=${ctx.chat.id}`;
-    await ctx.reply(
-      "⚠️ You must set up your signature first to use the bot features.",
-      {
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: "✍️ Draw Signature", web_app: { url: sigLink } }],
-          ],
+    if (sigLink.startsWith("https://")) {
+      await ctx.reply(
+        "⚠️ You must set up your signature first to use the bot features.",
+        {
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: "✍️ Draw Signature", web_app: { url: sigLink } }],
+            ],
+          },
         },
-      },
-    );
+      );
+    } else {
+      await ctx.reply(
+        `⚠️ You must set up your signature first to use the bot features:\n${sigLink}`
+      );
+    }
     return false;
   }
   return true;
@@ -308,13 +327,17 @@ const handleSettings = async (ctx) => {
   const webAppUrl = `${frontendUrl}/profile?id=${ctx.chat.id}`;
 
   if (error || !data) {
-    return ctx.reply("Welcome! Please set up your profile to continue.", {
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: "⚙️ Setup Profile", web_app: { url: webAppUrl } }],
-        ],
-      },
-    });
+    if (webAppUrl.startsWith("https://")) {
+      return ctx.reply("Welcome! Please set up your profile to continue.", {
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "⚙️ Setup Profile", web_app: { url: webAppUrl } }],
+          ],
+        },
+      });
+    } else {
+      return ctx.reply(`Welcome! Please set up your profile to continue:\n${webAppUrl}`);
+    }
   }
 
   const profileText = `
@@ -331,16 +354,27 @@ Would you like to edit this?`;
 
   const sigLink = `${frontendUrl}/?profile_id=${ctx.chat.id}`;
 
-  ctx.reply(profileText, {
-    parse_mode: "HTML",
-    reply_markup: {
-      inline_keyboard: [
-        [{ text: "✏️ Edit Profile", web_app: { url: webAppUrl } }],
-        [{ text: "✍️ Edit Signature", web_app: { url: sigLink } }],
-        [{ text: "📊 Connect Google Sheet", callback_data: "connect_sheet" }],
-      ],
-    },
-  });
+  if (webAppUrl.startsWith("https://")) {
+    ctx.reply(profileText, {
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "✏️ Edit Profile", web_app: { url: webAppUrl } }],
+          [{ text: "✍️ Edit Signature", web_app: { url: sigLink } }],
+          [{ text: "📊 Connect Google Sheet", callback_data: "connect_sheet" }],
+        ],
+      },
+    });
+  } else {
+    ctx.reply(`${profileText}\n\n🔗 <b>Edit Profile:</b> ${webAppUrl}\n🔗 <b>Edit Signature:</b> ${sigLink}`, {
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "📊 Connect Google Sheet", callback_data: "connect_sheet" }],
+        ],
+      },
+    });
+  }
 };
 
 bot.action("connect_sheet", (ctx) => {
@@ -362,17 +396,24 @@ const handleNewContract = async (ctx) => {
     `[BOT] User ${ctx.chat.id} triggered new_contract. URL: ${webAppUrl}`,
   );
 
-  ctx.reply(
-    "📝 <b>Create New Contract</b>\n\nClick the button below to open the secure form and enter the contract details.",
-    {
-      parse_mode: "HTML",
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: "📝 Open Contract Form", web_app: { url: webAppUrl } }],
-        ],
+  if (webAppUrl.startsWith("https://")) {
+    ctx.reply(
+      "📝 <b>Create New Contract</b>\n\nClick the button below to open the secure form and enter the contract details.",
+      {
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "📝 Open Contract Form", web_app: { url: webAppUrl } }],
+          ],
+        },
       },
-    },
-  );
+    );
+  } else {
+    ctx.reply(
+      `📝 <b>Create New Contract</b>\n\nOpen the link below to enter the contract details:\n\n${webAppUrl}`,
+      { parse_mode: "HTML" }
+    );
+  }
 };
 
 bot.command("new_contract", handleNewContract);
@@ -410,16 +451,20 @@ bot.start(async (ctx) => {
         },
       },
     );
-    ctx.reply(
-      "Click the button below to initialize your profile details securely:",
-      {
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: "⚙️ Setup Profile", web_app: { url: webAppUrl } }],
-          ],
+    if (webAppUrl.startsWith("https://")) {
+      ctx.reply(
+        "Click the button below to initialize your profile details securely:",
+        {
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: "⚙️ Setup Profile", web_app: { url: webAppUrl } }],
+            ],
+          },
         },
-      },
-    );
+      );
+    } else {
+      ctx.reply(`Initialize your profile details here:\n${webAppUrl}`);
+    }
   }
 });
 

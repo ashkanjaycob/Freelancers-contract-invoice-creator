@@ -19,6 +19,23 @@ const tunnel = spawn(CLOUDFLARED_BIN, ['tunnel', '--url', 'http://localhost:3001
 
 tunnel.stdout.on('data', (data) => console.log(`[Tunnel] ${data}`));
 
+let backendStarted = false;
+
+function startBackend() {
+  if (backendStarted) return;
+  backendStarted = true;
+  console.log('Starting backend...');
+  const backend = spawn('npm', ['start'], { cwd: BACKEND_DIR });
+  backend.stdout.on('data', (data) => process.stdout.write(`[Backend] ${data}`));
+  backend.stderr.on('data', (data) => process.stderr.write(`[Backend Error] ${data}`));
+}
+
+// Fallback: Start backend after 4 seconds even if cloudflared tunnel hasn't printed yet
+const fallbackTimer = setTimeout(() => {
+  console.log('Cloudflare Tunnel setup pending... starting backend in parallel.');
+  startBackend();
+}, 4000);
+
 tunnel.stderr.on('data', (data) => {
   const output = data.toString();
   // Cloudflared logs everything to stderr
@@ -41,10 +58,6 @@ tunnel.stderr.on('data', (data) => {
     fs.writeFileSync(ENV_PATH, envContent);
     console.log('Updated apps/backend/.env with FRONTEND_URL');
     
-    // Start backend
-    console.log('Starting backend...');
-    const backend = spawn('npm', ['start'], { cwd: BACKEND_DIR });
-    backend.stdout.on('data', (data) => process.stdout.write(`[Backend] ${data}`));
-    backend.stderr.on('data', (data) => process.stderr.write(`[Backend Error] ${data}`));
+    startBackend();
   }
 });
