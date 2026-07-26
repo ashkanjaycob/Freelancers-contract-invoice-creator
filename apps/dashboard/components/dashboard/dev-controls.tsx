@@ -109,7 +109,7 @@ export function DevControls({
       {/* Floating Toggle Pill Button */}
       <Button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="rounded-full shadow-lg gap-2 h-10 px-4 bg-foreground text-background hover:bg-foreground/90 transition-transform active:scale-95"
+        className="rounded-full shadow-lg gap-2 h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 transition-transform active:scale-95"
       >
         <Settings2 className="w-4 h-4" />
         <span className="text-xs font-semibold">Dev Controls</span>
