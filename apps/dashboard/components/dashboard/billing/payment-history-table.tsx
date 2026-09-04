@@ -48,7 +48,8 @@ export function PaymentHistoryTable() {
       <div className="border-b border-border/60 pb-3 flex items-center justify-between">
         <div>
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-foreground/80" /> Payment History & Invoices
+            <Receipt className="w-4 h-4 text-foreground/80" /> Payment History &
+            Invoices
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Download past statements and billing receipts for tax accounting.
@@ -71,13 +72,20 @@ export function PaymentHistoryTable() {
           </thead>
           <tbody className="divide-y divide-border/40">
             {MOCK_INVOICES.map((inv) => (
-              <tr key={inv.id} className="hover:bg-secondary/40 transition-colors">
-                <td className="py-3 px-3 font-mono font-bold">{inv.invoiceNumber}</td>
+              <tr
+                key={inv.id}
+                className="hover:bg-secondary/40 transition-colors"
+              >
+                <td className="py-3 px-3 font-mono font-bold">
+                  {inv.invoiceNumber}
+                </td>
                 <td className="py-3 px-3 text-muted-foreground">{inv.date}</td>
                 <td className="py-3 px-3 font-medium">{inv.planName}</td>
-                <td className="py-3 px-3 font-bold text-foreground">{inv.amount}</td>
+                <td className="py-3 px-3 font-bold text-foreground">
+                  {inv.amount}
+                </td>
                 <td className="py-3 px-3">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 whitespace-nowrap shrink-0">
                     <CheckCircle2 className="w-3 h-3" /> Paid (Beta)
                   </span>
                 </td>
@@ -89,8 +97,12 @@ export function PaymentHistoryTable() {
                     disabled={downloadingId === inv.id}
                     className="rounded-xl text-xs h-8 px-3 font-medium gap-1.5 cursor-pointer"
                   >
-                    <Download className={`w-3.5 h-3.5 ${downloadingId === inv.id ? "animate-bounce" : ""}`} />
-                    {downloadingId === inv.id ? "Downloading..." : "PDF Statement"}
+                    <Download
+                      className={`w-3.5 h-3.5 ${downloadingId === inv.id ? "animate-bounce" : ""}`}
+                    />
+                    {downloadingId === inv.id
+                      ? "Downloading..."
+                      : "PDF Statement"}
                   </Button>
                 </td>
               </tr>

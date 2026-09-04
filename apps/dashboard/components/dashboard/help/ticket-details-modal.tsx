@@ -46,18 +46,18 @@ export function TicketDetailsModal({
               <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-muted text-muted-foreground">
                 {ticket.id}
               </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+              <span className="inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
                 {ticket.category}
               </span>
               <span
-                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase ${
+                className={`inline-flex items-center text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase whitespace-nowrap shrink-0 ${
                   ticket.status === "Open"
-                    ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
+                    ? "bg-amber-500/10 dark:text-amber-300 border border-amber-500/20"
                     : ticket.status === "In Progress"
-                    ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20"
-                    : ticket.status === "Resolved"
-                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
-                    : "bg-muted text-muted-foreground"
+                      ? "bg-blue-500/10 text-blue-700 border border-blue-500/20"
+                      : ticket.status === "Resolved"
+                        ? "bg-emerald-500/10 dark:text-emerald-300 border border-emerald-500/20"
+                        : "bg-muted text-muted-foreground"
                 }`}
               >
                 {ticket.status}
@@ -117,16 +117,23 @@ export function TicketDetailsModal({
                       </span>
                     </div>
                   </div>
-                  <span className="text-[11px] text-muted-foreground">{msg.timestamp}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {msg.timestamp}
+                  </span>
                 </div>
-                <p className="text-xs text-foreground leading-relaxed pl-9">{msg.message}</p>
+                <p className="text-xs text-foreground leading-relaxed pl-9">
+                  {msg.message}
+                </p>
               </div>
             );
           })}
         </div>
 
         {/* Message Reply Form */}
-        <form onSubmit={handleSendReply} className="space-y-2 pt-2 border-t border-border/60 shrink-0">
+        <form
+          onSubmit={handleSendReply}
+          className="space-y-2 pt-2 border-t border-border/60 shrink-0"
+        >
           <div className="flex items-center gap-2">
             <input
               type="text"

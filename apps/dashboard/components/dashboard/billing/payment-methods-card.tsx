@@ -7,7 +7,8 @@ export function PaymentMethodsCard() {
       <div className="border-b border-border/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-foreground/80" /> Saved Payment Methods
+            <CreditCard className="w-4 h-4 text-foreground/80" /> Saved Payment
+            Methods
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Manage credit cards and payment authorization gateways.
@@ -29,9 +30,9 @@ export function PaymentMethodsCard() {
             VISA
           </div>
           <div>
-            <div className="font-bold text-foreground flex items-center gap-2">
+            <div className="font-bold text-foreground flex flex-wrap items-center gap-2">
               <span>Visa ending in •••• 4242</span>
-              <span className="text-[10px] px-2 py-0.2 rounded-full font-bold bg-primary/10 text-primary border border-primary/20">
+              <span className="inline-flex items-center text-[10px] px-2 py-0.2 rounded-full font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
                 Default Test Method
               </span>
             </div>
@@ -41,7 +42,7 @@ export function PaymentMethodsCard() {
           </div>
         </div>
 
-        <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+        <div className="text-[11px] dark:text-emerald-400 font-semibold flex items-center gap-1">
           <CheckCircle2 className="w-3.5 h-3.5" /> No Charges During Beta
         </div>
       </div>

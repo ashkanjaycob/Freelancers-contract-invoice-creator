@@ -49,7 +49,7 @@ export function PersonalInfoForm({
   const [isOtpOpen, setIsOtpOpen] = React.useState(false);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -82,14 +82,16 @@ export function PersonalInfoForm({
       <div className="border-b border-border/60 pb-3 flex items-center justify-between">
         <div>
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <User className="w-4 h-4 text-foreground/80" /> Personal & Identity Details
+            <User className="w-4 h-4 text-foreground/80" /> Personal & Identity
+            Details
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Manage your legal entity name, contact information, tax TIN/VAT, and residence address.
+            Manage your legal entity name, contact information, tax TIN/VAT, and
+            residence address.
           </p>
         </div>
         {isSaved && (
-          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1 animate-in fade-in duration-200">
+          <span className="text-xs font-semibold text-emerald-600 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1 animate-in fade-in duration-200 whitespace-nowrap shrink-0">
             <Check className="w-3.5 h-3.5" /> Saved
           </span>
         )}
@@ -100,7 +102,8 @@ export function PersonalInfoForm({
           {/* Full Name */}
           <div className="space-y-1.5 sm:col-span-1">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-muted-foreground" /> Full Name / Legal Entity
+              <User className="w-3.5 h-3.5 text-muted-foreground" /> Full Name /
+              Legal Entity
             </label>
             <input
               type="text"
@@ -115,7 +118,8 @@ export function PersonalInfoForm({
           {/* Email */}
           <div className="space-y-1.5 sm:col-span-1">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-muted-foreground" /> Contact Email Address
+              <Mail className="w-3.5 h-3.5 text-muted-foreground" /> Contact
+              Email Address
             </label>
             <input
               type="email"
@@ -129,11 +133,12 @@ export function PersonalInfoForm({
 
           {/* Phone Prefix & Phone Number (Sensitive Field requiring OTP on edit) */}
           <div className="space-y-1.5 sm:col-span-2">
-            <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+            <label className="text-xs font-semibold text-foreground flex flex-wrap items-center justify-between gap-1.5">
               <span className="flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-muted-foreground" /> Contact Phone Number
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" /> Contact
+                Phone Number
               </span>
-              <span className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+              <span className="inline-flex items-center text-[10px] text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 whitespace-nowrap shrink-0">
                 🔒 OTP Re-Confirmation Required on Edit
               </span>
             </label>
@@ -166,7 +171,8 @@ export function PersonalInfoForm({
           {/* Tax ID / VAT Number */}
           <div className="space-y-1.5 sm:col-span-1">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Receipt className="w-3.5 h-3.5 text-muted-foreground" /> Tax ID / VAT / TIN Number
+              <Receipt className="w-3.5 h-3.5 text-muted-foreground" /> Tax ID /
+              VAT / TIN Number
             </label>
             <input
               type="text"
@@ -181,7 +187,8 @@ export function PersonalInfoForm({
           {/* Country of Residence */}
           <div className="space-y-1.5 sm:col-span-1">
             <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-muted-foreground" /> Country of Residence
+              <MapPin className="w-3.5 h-3.5 text-muted-foreground" /> Country
+              of Residence
             </label>
             <select
               name="country"
@@ -199,7 +206,9 @@ export function PersonalInfoForm({
 
           {/* City */}
           <div className="space-y-1.5 sm:col-span-1">
-            <label className="text-xs font-semibold text-foreground">City / Municipality</label>
+            <label className="text-xs font-semibold text-foreground">
+              City / Municipality
+            </label>
             <input
               type="text"
               name="city"
@@ -212,7 +221,9 @@ export function PersonalInfoForm({
 
           {/* Street Address */}
           <div className="space-y-1.5 sm:col-span-1">
-            <label className="text-xs font-semibold text-foreground">Street Address</label>
+            <label className="text-xs font-semibold text-foreground">
+              Street Address
+            </label>
             <input
               type="text"
               name="streetAddress"

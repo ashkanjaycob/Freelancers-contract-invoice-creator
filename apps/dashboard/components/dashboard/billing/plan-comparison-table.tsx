@@ -59,14 +59,16 @@ export function PlanComparisonTable() {
       <div className="border-b border-border/60 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-foreground/80" /> Side-by-Side Subscription Plan Comparison
+            <Sparkles className="w-4 h-4 text-foreground/80" /> Side-by-Side
+            Subscription Plan Comparison
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Compare features across Free Beta, Pro Business, and Enterprise tiers.
+            Compare features across Free Beta, Pro Business, and Enterprise
+            tiers.
           </p>
         </div>
 
-        <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-200 border border-amber-500/20 shrink-0 self-start sm:self-auto flex items-center gap-1">
+        <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500/10 dark:text-amber-200 border border-amber-500/20 shrink-0 self-start sm:self-auto flex items-center gap-1 whitespace-nowrap">
           <Lock className="w-3.5 h-3.5" /> Upgrades Locked Until Announcement
         </span>
       </div>
@@ -80,12 +82,12 @@ export function PlanComparisonTable() {
               plan.current
                 ? "border-primary bg-secondary/30 ring-2 ring-primary/20"
                 : plan.popular
-                ? "border-border bg-card shadow-md"
-                : "border-border/60 bg-background/60"
+                  ? "border-border bg-card shadow-md"
+                  : "border-border/60 bg-background/60"
             }`}
           >
             {plan.popular && (
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-foreground text-background shadow-2xs">
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-foreground text-background shadow-2xs whitespace-nowrap shrink-0">
                 Most Popular
               </span>
             )}
@@ -93,9 +95,11 @@ export function PlanComparisonTable() {
             <div className="space-y-4">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-base text-foreground">{plan.name}</h3>
+                  <h3 className="font-bold text-base text-foreground">
+                    {plan.name}
+                  </h3>
                   {plan.current && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 whitespace-nowrap shrink-0">
                       Current
                     </span>
                   )}
@@ -106,16 +110,25 @@ export function PlanComparisonTable() {
               </div>
 
               <div className="flex items-baseline gap-1">
-                <span className="text-3xl font-extrabold text-foreground">{plan.price}</span>
-                <span className="text-xs font-semibold text-muted-foreground">{plan.period}</span>
+                <span className="text-3xl font-extrabold text-foreground">
+                  {plan.price}
+                </span>
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {plan.period}
+                </span>
               </div>
 
               {/* Feature Checklist */}
               <div className="space-y-2 pt-2 border-t border-border/60 text-xs">
                 {plan.features.map((feature, idx) => (
-                  <div key={idx} className="flex items-start gap-2 text-muted-foreground">
+                  <div
+                    key={idx}
+                    className="flex items-start gap-2 text-muted-foreground"
+                  >
                     <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                    <span className="text-foreground/90 font-medium">{feature}</span>
+                    <span className="text-foreground/90 font-medium">
+                      {feature}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -129,7 +142,8 @@ export function PlanComparisonTable() {
                   variant="outline"
                   className="w-full rounded-xl text-xs font-semibold h-9 opacity-80 cursor-not-allowed"
                 >
-                  <Check className="w-3.5 h-3.5 text-emerald-500 mr-1" /> Active Plan
+                  <Check className="w-3.5 h-3.5 text-emerald-500 mr-1" /> Active
+                  Plan
                 </Button>
               ) : (
                 <Button
@@ -148,7 +162,9 @@ export function PlanComparisonTable() {
       <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/60 text-xs text-muted-foreground flex items-center gap-2">
         <Info className="w-4 h-4 text-muted-foreground shrink-0" />
         <span>
-          <strong>Notice:</strong> Payment processing is currently disabled by decision of company leadership. All accounts enjoy full features under the Free Beta tier.
+          <strong>Notice:</strong> Payment processing is currently disabled by
+          decision of company leadership. All accounts enjoy full features under
+          the Free Beta tier.
         </span>
       </div>
     </div>

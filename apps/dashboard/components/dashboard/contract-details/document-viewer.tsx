@@ -27,7 +27,9 @@ export function DocumentViewer({ content, title }: DocumentViewerProps) {
       <div className="p-3.5 sm:p-4 border-b border-border bg-muted/40 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 font-semibold text-foreground">
           <FileText className="w-4 h-4 text-foreground/70 shrink-0" />
-          <span className="truncate max-w-[220px] sm:max-w-xs">{title}.pdf</span>
+          <span className="truncate max-w-[220px] sm:max-w-xs">
+            {title}.pdf
+          </span>
           <span className="px-2 py-0.5 rounded bg-secondary text-[11px] font-medium text-muted-foreground">
             Page 1 of 1
           </span>
@@ -79,7 +81,10 @@ export function DocumentViewer({ content, title }: DocumentViewerProps) {
       {/* Document Body Pane */}
       <div className="p-6 sm:p-10 bg-background/50 overflow-y-auto max-h-[600px] min-h-[400px] font-sans">
         <div
-          style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: "top left" }}
+          style={{
+            transform: `scale(${zoomLevel / 100})`,
+            transformOrigin: "top left",
+          }}
           className="max-w-3xl mx-auto p-6 sm:p-10 rounded-2xl bg-card border border-border/80 shadow-md space-y-6 text-sm text-foreground/90 transition-transform duration-150"
         >
           <div className="border-b border-border pb-4 flex justify-between items-start">
@@ -87,10 +92,12 @@ export function DocumentViewer({ content, title }: DocumentViewerProps) {
               <div className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
                 Official E-Contract Document
               </div>
-              <h2 className="text-xl font-bold text-foreground mt-1">{title}</h2>
+              <h2 className="text-xl font-bold text-foreground mt-1">
+                {title}
+              </h2>
             </div>
             <div className="text-right">
-              <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 whitespace-nowrap shrink-0">
                 Verified Document
               </span>
             </div>

@@ -166,7 +166,7 @@ export default function ClientsPage() {
         {isLoading ? (
           <ClientsPageSkeleton />
         ) : filteredClients.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-4 min-h-[320px]">
+          <div className="rounded-2xl border border-dashed border-border/80 bg-card/60 p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-4 min-h-80">
             <div className="w-12 h-12 rounded-2xl bg-secondary/80 text-muted-foreground flex items-center justify-center border border-border/60">
               <FilterX className="w-6 h-6" />
             </div>
@@ -214,12 +214,12 @@ export default function ClientsPage() {
                         </td>
                         <td className="px-6 py-4 text-muted-foreground text-xs">{client.company}</td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border ${STATUS_BADGE_STYLES[client.status] || ""}`}>
+                          <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap shrink-0 ${STATUS_BADGE_STYLES[client.status] || ""}`}>
                             {client.status}
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${VERIFICATION_STYLES[client.verification] || ""}`}>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap shrink-0 ${VERIFICATION_STYLES[client.verification] || ""}`}>
                             <ShieldCheck className="w-3 h-3" />
                             {client.verification}
                           </span>
@@ -259,7 +259,7 @@ export default function ClientsPage() {
                       <p className="font-semibold text-sm truncate">{client.name}</p>
                       <p className="text-[11px] text-muted-foreground truncate">{client.company} · {client.email}</p>
                     </div>
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${STATUS_BADGE_STYLES[client.status] || ""}`}>
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 whitespace-nowrap ${STATUS_BADGE_STYLES[client.status] || ""}`}>
                       {client.status}
                     </span>
                   </div>

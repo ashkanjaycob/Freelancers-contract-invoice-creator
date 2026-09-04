@@ -191,7 +191,7 @@ export default function NewContractPage() {
           </Link>
 
           {lastSavedTime && (
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/50 px-2.5 py-1 rounded-full border border-border/60">
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/50 px-2.5 py-1 rounded-full border border-border/60 whitespace-nowrap shrink-0">
               <Sparkles className="w-3 h-3 text-emerald-500" />
               <span>{lastSavedTime}</span>
             </div>
@@ -314,7 +314,7 @@ export default function NewContractPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-background/80 backdrop-blur-xs animate-in fade-in duration-200" />
           <div className="relative w-full max-w-md p-6 rounded-2xl border border-border bg-card shadow-2xl space-y-4 z-10 text-center animate-in zoom-in-95 duration-200">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/20">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-500/20">
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <div className="space-y-1">

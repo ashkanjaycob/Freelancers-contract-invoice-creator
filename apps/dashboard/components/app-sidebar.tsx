@@ -23,6 +23,8 @@ import {
   CreditCard,
   PanelLeftClose,
   PanelLeftOpen,
+  Layers,
+  LogIn,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -69,6 +71,18 @@ const secondaryNavItems: NavItem[] = [
   { title: "Billing & Plans", href: "/billing", icon: CreditCard },
   { title: "Settings", href: "/settings", icon: Settings },
   { title: "Help & Support", href: "/help", icon: HelpCircle },
+  {
+    title: "Component Library",
+    href: "/storybook",
+    icon: Layers,
+    badge: "Dev",
+    badgeVariant: "success",
+  },
+  {
+    title: "Sign In / Out",
+    href: "/login",
+    icon: LogIn,
+  },
 ];
 
 interface SidebarContentProps {
@@ -232,13 +246,13 @@ function SidebarContent({
                   {item.badge && (
                     <span
                       className={cn(
-                        "text-[11px] px-2 py-0.5 rounded-full font-bold tracking-tight",
+                        "text-[11px] px-2 py-0.5 rounded-full font-bold tracking-tight whitespace-nowrap shrink-0",
                         isActive
                           ? "bg-primary-foreground/20 text-primary-foreground"
                           : item.badgeVariant === "warning"
-                          ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
+                          ? "bg-amber-500/10 dark:text-amber-300 border border-amber-500/20"
                           : item.badgeVariant === "success"
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                          ? "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20"
                           : "bg-muted text-muted-foreground"
                       )}
                     >
@@ -343,7 +357,7 @@ function SidebarContent({
               href="/profile"
               className="flex items-center gap-3 min-w-0 group hover:opacity-90 transition-opacity cursor-pointer"
             >
-              <div className="w-8.5 h-8.5 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs flex-shrink-0 group-hover:scale-105 transition-transform">
+              <div className="w-8.5 h-8.5 rounded-full bg-foreground text-background font-bold flex items-center justify-center text-sm shadow-xs shrink-0 group-hover:scale-105 transition-transform">
                 A
               </div>
               <div className="min-w-0 flex-1">

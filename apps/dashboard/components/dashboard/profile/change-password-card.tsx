@@ -19,8 +19,10 @@ export function ChangePasswordCard() {
   // Strength calculation
   const getStrength = (pass: string) => {
     if (!pass) return { score: 0, label: "Enter Password", color: "bg-muted" };
-    if (pass.length < 6) return { score: 25, label: "Weak", color: "bg-rose-500" };
-    if (pass.length < 10) return { score: 50, label: "Fair", color: "bg-amber-500" };
+    if (pass.length < 6)
+      return { score: 25, label: "Weak", color: "bg-rose-500" };
+    if (pass.length < 10)
+      return { score: 50, label: "Fair", color: "bg-amber-500" };
     if (/[A-Z]/.test(pass) && /[0-9]/.test(pass) && /[^A-Za-z0-9]/.test(pass)) {
       return { score: 100, label: "Extremely Secure", color: "bg-emerald-500" };
     }
@@ -57,14 +59,16 @@ export function ChangePasswordCard() {
       <div className="border-b border-border/60 pb-3 flex items-center justify-between">
         <div>
           <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <KeyRound className="w-4 h-4 text-foreground/80" /> Change Security Password
+            <KeyRound className="w-4 h-4 text-foreground/80" /> Change Security
+            Password
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Update your account password to maintain cryptographic signature authorization safety.
+            Update your account password to maintain cryptographic signature
+            authorization safety.
           </p>
         </div>
         {isSaved && (
-          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1 animate-in fade-in duration-200">
+          <span className="text-xs font-semibold text-emerald-600 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1 animate-in fade-in duration-200 whitespace-nowrap shrink-0">
             <Check className="w-3.5 h-3.5" /> Password Updated
           </span>
         )}
@@ -79,7 +83,9 @@ export function ChangePasswordCard() {
 
         {/* Current Password */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-foreground">Current Password</label>
+          <label className="text-xs font-semibold text-foreground">
+            Current Password
+          </label>
           <div className="relative">
             <input
               type={showCurrent ? "text" : "password"}
@@ -93,7 +99,11 @@ export function ChangePasswordCard() {
               onClick={() => setShowCurrent(!showCurrent)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 cursor-pointer"
             >
-              {showCurrent ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {showCurrent ? (
+                <EyeOff className="w-3.5 h-3.5" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
         </div>
@@ -104,7 +114,8 @@ export function ChangePasswordCard() {
             <span>New Password</span>
             {newPassword && (
               <span className="text-[11px] font-semibold text-muted-foreground">
-                Strength: <strong className="text-foreground">{strength.label}</strong>
+                Strength:{" "}
+                <strong className="text-foreground">{strength.label}</strong>
               </span>
             )}
           </div>
@@ -121,7 +132,11 @@ export function ChangePasswordCard() {
               onClick={() => setShowNew(!showNew)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 cursor-pointer"
             >
-              {showNew ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {showNew ? (
+                <EyeOff className="w-3.5 h-3.5" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
 
@@ -138,7 +153,9 @@ export function ChangePasswordCard() {
 
         {/* Confirm New Password */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-foreground">Confirm New Password</label>
+          <label className="text-xs font-semibold text-foreground">
+            Confirm New Password
+          </label>
           <div className="relative">
             <input
               type={showConfirm ? "text" : "password"}
@@ -152,7 +169,11 @@ export function ChangePasswordCard() {
               onClick={() => setShowConfirm(!showConfirm)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1 cursor-pointer"
             >
-              {showConfirm ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {showConfirm ? (
+                <EyeOff className="w-3.5 h-3.5" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
         </div>

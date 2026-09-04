@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bell, Check, ArrowRight, CheckCircle2, FilePlus, AlertCircle, X } from "lucide-react";
+import {
+  Bell,
+  Check,
+  ArrowRight,
+  CheckCircle2,
+  FilePlus,
+  AlertCircle,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MOCK_NOTIFICATIONS } from "./mock-notifications";
 import { ContractNotification } from "./types";
@@ -12,22 +20,28 @@ interface NotificationsPopoverProps {
   onClose: () => void;
 }
 
-export function NotificationsPopover({ isOpen, onClose }: NotificationsPopoverProps) {
-  const [notifications, setNotifications] = React.useState<ContractNotification[]>(
-    MOCK_NOTIFICATIONS.slice(0, 4)
-  );
+export function NotificationsPopover({
+  isOpen,
+  onClose,
+}: NotificationsPopoverProps) {
+  const [notifications, setNotifications] = React.useState<
+    ContractNotification[]
+  >(MOCK_NOTIFICATIONS.slice(0, 4));
 
   const popoverRef = React.useRef<HTMLDivElement | null>(null);
 
   const unreadCount = React.useMemo(
     () => notifications.filter((n) => !n.read).length,
-    [notifications]
+    [notifications],
   );
 
   // Close on outside click
   React.useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(e.target as Node)
+      ) {
         onClose();
       }
     };
@@ -48,13 +62,17 @@ export function NotificationsPopover({ isOpen, onClose }: NotificationsPopoverPr
   const getIcon = (type: string) => {
     switch (type) {
       case "contract_signed":
-        return <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />;
+        return (
+          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+        );
       case "contract_new":
         return <FilePlus className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />;
       case "contract_reminder":
         return <Bell className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />;
       default:
-        return <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />;
+        return (
+          <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+        );
     }
   };
 
@@ -77,7 +95,7 @@ export function NotificationsPopover({ isOpen, onClose }: NotificationsPopoverPr
             <Bell className="w-4 h-4 text-primary shrink-0" />
             <span className="truncate">Quick Activity Notifications</span>
             {unreadCount > 0 && (
-              <span className="text-[10px] px-2 py-0.2 rounded-full font-extrabold bg-primary text-primary-foreground shrink-0">
+              <span className="inline-flex items-center text-[10px] px-2 py-0.2 rounded-full font-extrabold bg-primary text-primary-foreground shrink-0 whitespace-nowrap">
                 {unreadCount} new
               </span>
             )}
@@ -110,15 +128,19 @@ export function NotificationsPopover({ isOpen, onClose }: NotificationsPopoverPr
               key={item.id}
               href={item.targetUrl}
               onClick={onClose}
-              className={`p-3 flex items-start gap-3 hover:bg-secondary/60 transition-colors text-xs cursor-pointer block ${
+              className={`p-3 flex items-start gap-3 hover:bg-secondary/60 transition-colors text-xs cursor-pointer ${
                 !item.read ? "bg-secondary/30" : ""
               }`}
             >
               {getIcon(item.type)}
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-bold text-foreground truncate text-xs">{item.title}</span>
-                  <span className="text-[10px] text-muted-foreground shrink-0">{item.timestamp}</span>
+                  <span className="font-bold text-foreground truncate text-xs">
+                    {item.title}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground shrink-0">
+                    {item.timestamp}
+                  </span>
                 </div>
                 <p className="text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
                   {item.message}

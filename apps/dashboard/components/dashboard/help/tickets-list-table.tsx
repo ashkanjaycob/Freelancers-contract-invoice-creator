@@ -1,14 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Search,
-  Plus,
-  MessageSquare,
-  FilterX,
-  Clock,
-  Tag,
-} from "lucide-react";
+import { Search, Plus, MessageSquare, FilterX, Clock, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SupportTicket, TicketStatus } from "./types";
 
@@ -31,7 +24,9 @@ export function TicketsListTable({
   onOpenCreateModal,
   onSelectTicket,
 }: TicketsListTableProps) {
-  const [selectedStatus, setSelectedStatus] = React.useState<"All" | TicketStatus>("All");
+  const [selectedStatus, setSelectedStatus] = React.useState<
+    "All" | TicketStatus
+  >("All");
   const [searchQuery, setSearchQuery] = React.useState("");
 
   const filteredTickets = React.useMemo(() => {
@@ -43,7 +38,8 @@ export function TicketsListTable({
         t.id.toLowerCase().includes(query) ||
         t.category.toLowerCase().includes(query);
 
-      const matchesStatus = selectedStatus === "All" || t.status === selectedStatus;
+      const matchesStatus =
+        selectedStatus === "All" || t.status === selectedStatus;
 
       return matchesSearch && matchesStatus;
     });
@@ -55,13 +51,16 @@ export function TicketsListTable({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-foreground">Your Support Tickets</h2>
+            <h2 className="text-lg font-bold text-foreground">
+              Your Support Tickets
+            </h2>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-mono">
               {tickets.length} Total
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Track, filter, and respond to ongoing support and technical inquiries.
+            Track, filter, and respond to ongoing support and technical
+            inquiries.
           </p>
         </div>
 
@@ -127,9 +126,12 @@ export function TicketsListTable({
             <FilterX className="w-6 h-6" />
           </div>
           <div className="space-y-1 max-w-sm">
-            <h3 className="text-base font-semibold text-foreground">No matching tickets</h3>
+            <h3 className="text-base font-semibold text-foreground">
+              No matching tickets
+            </h3>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              No tickets match your filter criteria. Create a new support ticket above if you need help.
+              No tickets match your filter criteria. Create a new support ticket
+              above if you need help.
             </p>
           </div>
         </div>
@@ -168,12 +170,12 @@ export function TicketsListTable({
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase ${
+                        className={`inline-flex items-center text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase whitespace-nowrap shrink-0 ${
                           t.priority === "Urgent"
                             ? "bg-destructive/10 text-destructive border border-destructive/20"
                             : t.priority === "High"
-                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
-                            : "bg-muted text-muted-foreground"
+                              ? "bg-amber-500/10 text-amber-700 border border-amber-500/20"
+                              : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {t.priority}
@@ -181,14 +183,14 @@ export function TicketsListTable({
                     </td>
                     <td className="px-5 py-3.5">
                       <span
-                        className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase ${
+                        className={`inline-flex items-center text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap shrink-0 ${
                           t.status === "Open"
                             ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
                             : t.status === "In Progress"
-                            ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20"
-                            : t.status === "Resolved"
-                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
-                            : "bg-muted text-muted-foreground"
+                              ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20"
+                              : t.status === "Resolved"
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                                : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {t.status}

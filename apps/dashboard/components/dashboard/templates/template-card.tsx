@@ -14,12 +14,18 @@ import { Button } from "@/components/ui/button";
 import { TemplateItem, TemplateCategory } from "./../../dashboard/types";
 
 const CATEGORY_COLORS: Record<TemplateCategory, string> = {
-  "Services & Dev": "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-  "NDA & Confidentiality": "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
-  "HR & Employment": "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-  "Sales & Commercial": "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  "Real Estate & Lease": "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-  "Partnerships": "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
+  "Services & Dev":
+    "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
+  "NDA & Confidentiality":
+    "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
+  "HR & Employment":
+    "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+  "Sales & Commercial":
+    "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+  "Real Estate & Lease":
+    "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+  Partnerships:
+    "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
 };
 
 interface TemplateCardProps {
@@ -28,14 +34,16 @@ interface TemplateCardProps {
 }
 
 export function TemplateCard({ template, onPreview }: TemplateCardProps) {
-  const colorClass = CATEGORY_COLORS[template.category] || "bg-muted text-muted-foreground border-border";
+  const colorClass =
+    CATEGORY_COLORS[template.category] ||
+    "bg-muted text-muted-foreground border-border";
 
   return (
     <div className="group relative p-5 sm:p-6 rounded-2xl border border-border bg-card shadow-2xs hover:shadow-md hover:border-primary/30 transition-all duration-200 flex flex-col justify-between gap-4">
       {/* Featured Badge */}
       {template.isFeatured && (
         <div className="absolute top-3 right-3">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 dark:text-amber-400 border border-amber-500/20 whitespace-nowrap shrink-0">
             <Star className="w-3 h-3" />
             Popular
           </span>
@@ -45,7 +53,9 @@ export function TemplateCard({ template, onPreview }: TemplateCardProps) {
       {/* Top Section */}
       <div className="space-y-3">
         {/* Category Badge */}
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${colorClass}`}>
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap shrink-0 ${colorClass}`}
+        >
           <FileCheck className="w-3 h-3" />
           {template.category}
         </span>
@@ -65,7 +75,7 @@ export function TemplateCard({ template, onPreview }: TemplateCardProps) {
           {template.tags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-secondary/70 text-muted-foreground border border-border/50"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-secondary/70 text-muted-foreground border border-border/50 whitespace-nowrap shrink-0"
             >
               <Tag className="w-2.5 h-2.5" />
               {tag}
@@ -77,8 +87,7 @@ export function TemplateCard({ template, onPreview }: TemplateCardProps) {
       {/* Meta Row */}
       <div className="flex items-center gap-4 text-[11px] text-muted-foreground pt-2 border-t border-border/50">
         <span className="flex items-center gap-1">
-          <Clock className="w-3 h-3" />
-          ~{template.estimatedMinutes} min
+          <Clock className="w-3 h-3" />~{template.estimatedMinutes} min
         </span>
         <span className="flex items-center gap-1">
           <Users className="w-3 h-3" />

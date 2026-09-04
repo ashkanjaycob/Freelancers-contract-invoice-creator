@@ -88,7 +88,7 @@ export function NotificationItem({
         </div>
 
         <span
-          className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shrink-0 ${colorClass}`}
+          className={`inline-flex items-center text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shrink-0 whitespace-nowrap ${colorClass}`}
         >
           {badgeLabel}
         </span>
