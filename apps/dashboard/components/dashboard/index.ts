@@ -16,3 +16,6 @@ export * from "./notifications";
 export * from "./billing";
 export * from "./settings";
 export * from "./help";
+export * from "./templates";
+export * from "./clients";
+export * from "./analytics";

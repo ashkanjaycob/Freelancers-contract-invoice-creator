@@ -57,3 +57,81 @@ export interface StatItem {
   badgeText?: string;
   variant?: "default" | "warning" | "success";
 }
+
+// ── Templates ──
+
+export type TemplateCategory =
+  | "Services & Dev"
+  | "NDA & Confidentiality"
+  | "HR & Employment"
+  | "Sales & Commercial"
+  | "Real Estate & Lease"
+  | "Partnerships";
+
+export interface TemplateItem {
+  id: string;
+  name: string;
+  description: string;
+  category: TemplateCategory;
+  tags: string[];
+  clauses: string[];
+  mergeFields: string[];
+  estimatedMinutes: number;
+  usageCount: number;
+  createdAt: string;
+  isFeatured?: boolean;
+}
+
+// ── Clients & Signers ──
+
+export type ClientVerification = "OTP Verified" | "KYC Complete" | "Pending" | "Not Started";
+export type ClientStatus = "Active" | "Pending Signatures" | "Verified" | "Archived";
+
+export interface ClientItem {
+  id: string;
+  name: string;
+  company: string;
+  email: string;
+  phone: string;
+  role: "Client" | "Signer" | "Reviewer" | "Partner";
+  avatarInitials: string;
+  verification: ClientVerification;
+  status: ClientStatus;
+  contractCount: number;
+  totalValue: string;
+  lastActivity: string;
+  joinedDate: string;
+}
+
+// ── Analytics ──
+
+export interface MonthlyVolume {
+  month: string;
+  drafted: number;
+  sent: number;
+  signed: number;
+}
+
+export interface FunnelStep {
+  label: string;
+  value: number;
+  percentage: number;
+}
+
+export interface TemplatePerfItem {
+  templateName: string;
+  category: TemplateCategory;
+  avgHours: number;
+  totalSigned: number;
+}
+
+export interface AnalyticsData {
+  completionRate: number;
+  completionDelta: number;
+  medianTurnaroundHours: number;
+  activePipelineValue: string;
+  signatureVelocity: number;
+  monthlyVolume: MonthlyVolume[];
+  signingFunnel: FunnelStep[];
+  templatePerformance: TemplatePerfItem[];
+}

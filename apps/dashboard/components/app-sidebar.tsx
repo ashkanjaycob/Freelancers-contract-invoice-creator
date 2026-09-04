@@ -48,13 +48,13 @@ const mainNavItems: NavItem[] = [
   },
   {
     title: "Templates",
-    href: "#templates",
+    href: "/templates",
     icon: FileCheck,
     badge: "New",
     badgeVariant: "success",
   },
-  { title: "Clients & Signers", href: "#clients", icon: Users },
-  { title: "Analytics", href: "#analytics", icon: BarChart3 },
+  { title: "Clients & Signers", href: "/clients", icon: Users },
+  { title: "Analytics", href: "/analytics", icon: BarChart3 },
 ];
 
 const secondaryNavItems: NavItem[] = [
