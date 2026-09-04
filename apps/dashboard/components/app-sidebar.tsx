@@ -369,33 +369,50 @@ interface SidebarProps {
   children?: React.ReactNode;
 }
 
+const SIDEBAR_STORAGE_KEY = "fast_econtract_sidebar_collapsed";
+
+function subscribeSidebar(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("sidebar-toggle", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("sidebar-toggle", callback);
+  };
+}
+
+function getSidebarSnapshot(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function getServerSidebarSnapshot(): boolean {
+  return false;
+}
+
 export function AppLayout({ children }: SidebarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [popoverOpen, setPopoverOpen] = React.useState(false);
 
-  // Desktop Collapsed / Expanded state with local storage persistence
-  const [isCollapsed, setIsCollapsed] = React.useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        return localStorage.getItem("fast_econtract_sidebar_collapsed") === "true";
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  });
+  // Synchronize with localStorage using useSyncExternalStore (React 18 & 19 recommended pattern)
+  // This eliminates hydration mismatches and avoids cascading renders/setState-in-effect warnings.
+  const isCollapsed = React.useSyncExternalStore(
+    subscribeSidebar,
+    getSidebarSnapshot,
+    getServerSidebarSnapshot
+  );
 
-  const toggleCollapse = () => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("fast_econtract_sidebar_collapsed", String(next));
-      } catch {
-        // Ignore write errors
-      }
-      return next;
-    });
-  };
+  const toggleCollapse = React.useCallback(() => {
+    try {
+      const current = getSidebarSnapshot();
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(!current));
+      window.dispatchEvent(new Event("sidebar-toggle"));
+    } catch {
+      // Ignore write errors
+    }
+  }, []);
 
   // Prevent background scroll when mobile sidebar drawer is open
   React.useEffect(() => {

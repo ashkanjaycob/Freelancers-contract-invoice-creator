@@ -62,20 +62,20 @@ export default function NewContractPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = React.useState<StepNumber>(1);
 
-  // Initialize state directly from localStorage if present
-  const [formData, setFormData] = React.useState<NewContractFormData>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (savedDraft) {
-          return { ...INITIAL_FORM_DATA, ...JSON.parse(savedDraft) };
-        }
-      } catch {
-        // Ignore localStorage errors
+  // Form Data state initialized cleanly for SSR and hydrated from localStorage in useEffect
+  const [formData, setFormData] = React.useState<NewContractFormData>(INITIAL_FORM_DATA);
+
+  React.useEffect(() => {
+    try {
+      const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (savedDraft) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setFormData((prev) => ({ ...prev, ...JSON.parse(savedDraft) }));
       }
+    } catch {
+      // Ignore localStorage errors
     }
-    return INITIAL_FORM_DATA;
-  });
+  }, []);
 
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [lastSavedTime, setLastSavedTime] = React.useState<string | null>(null);
