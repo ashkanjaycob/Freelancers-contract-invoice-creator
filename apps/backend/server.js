@@ -958,7 +958,8 @@ const PORT = process.env.PORT || 3000;
 if (require.main === module) {
 // --- ADMIN ENDPOINT ---
 app.get('/api/admin/logs', (req, res) => {
-  if (req.query.secret !== 'fastcontract') return res.status(403).send('Forbidden');
+  const adminSecret = process.env.ADMIN_LOGS_SECRET;
+  if (!adminSecret || req.query.secret !== adminSecret) return res.status(403).send('Forbidden');
   res.json({ logs: global.liveLogs });
 });
 

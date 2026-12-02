@@ -37,3 +37,11 @@ dist/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# Local tooling / binaries
+cloudflared
+cloudflared.tgz
+*.tgz
+coverage/
+.env.*
+!.env.example

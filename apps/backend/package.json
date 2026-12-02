@@ -7,7 +7,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "swagger": "node swagger.js",
-    "test": "jest"
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest --forceExit"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
