@@ -199,8 +199,8 @@ fast-e-contract/
 ### 1. Install
 
 ```bash
-git clone https://github.com/ashkanjaycob/Fast-E-Contract.git
-cd Fast-E-Contract
+git clone https://github.com/ashkanjaycob/Freelancers-contract-invoice-creator.git
+cd Freelancers-contract-invoice-creator
 npm install
 ```
 
